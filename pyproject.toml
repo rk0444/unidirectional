@@ -1,0 +1,9 @@
+[project]
+name = "ids-unidirectional"
+version = "0.1.0"
+description = "Header-only, inbound-only cyber-threat detection on per-destination 1 s traffic windows"
+requires-python = ">=3.11,<3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

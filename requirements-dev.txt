@@ -1,0 +1,7 @@
+-r requirements-runtime.txt
+imbalanced-learn>=0.12
+torch>=2.2        # CPU wheel; MLP baseline only
+scikit-fuzzy>=0.4 # optional cross-check
+scapy>=2.5        # test packet crafting only
+pytest>=8
+matplotlib>=3.8

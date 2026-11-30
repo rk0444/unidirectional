@@ -1,0 +1,11 @@
+# Tree-model edge runtime image (no PyTorch here)
+numpy>=1.26,<3
+pandas>=2.1
+scikit-learn>=1.4
+xgboost>=2.0
+joblib>=1.3
+dpkt>=1.9.8
+pcapy-ng>=1.0.9
+fastapi>=0.110
+uvicorn[standard]>=0.29
+psutil>=5.9
