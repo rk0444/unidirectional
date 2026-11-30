@@ -1,0 +1,16 @@
+# Dev image: everything in requirements-dev.txt (PyTorch CPU for the MLP baseline),
+# plus tcpdump/tcpreplay for PCAP work. Never used for edge benchmarks.
+#   docker build -f docker/Dockerfile.dev -t ids-dev .
+#   docker run --rm -it -v "$PWD":/app ids-dev pytest -q
+FROM python:3.11-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        gcc g++ libpcap-dev libgomp1 tcpdump tcpreplay \
+    && rm -rf /var/lib/apt/lists/*
+COPY requirements-runtime.txt requirements-dev.txt /tmp/
+# CPU-only torch wheel; the default index pulls multi-GB CUDA builds
+RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu \
+        -r /tmp/requirements-dev.txt
+WORKDIR /app
+COPY . .
+ENV PYTHONUNBUFFERED=1
+CMD ["pytest", "-q"]

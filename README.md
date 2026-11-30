@@ -13,4 +13,13 @@ py -3.11 -m venv .venv
 pip install -r requirements-dev.txt
 pytest -q
 ```
-Datasets go in `data/raw/` and are not committed.
+Datasets go in `data/raw/` and are not committed. Sources, checksums and findings: `reports/dataset-verification.md`.
+(On Windows `pcapy-ng` needs MSVC + the Npcap SDK to build; live capture runs in Docker/WSL instead.)
+
+## Docker
+```
+docker build -f docker/Dockerfile.runtime -t ids-edge .
+docker build -f docker/Dockerfile.dev -t ids-dev .
+# Cap check: allocating 600 MB under the 512 MB cap must be OOM-killed (exit code 137)
+docker run --rm --cpus=1.0 --memory=512m --memory-swap=512m ids-edge python -c "b = bytearray(600 * 2**20)"; echo $?
+```

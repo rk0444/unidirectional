@@ -1,0 +1,21 @@
+# Edge runtime image: tree models only (no PyTorch). Run capped:
+#   docker run --rm --cpus=1.0 --memory=512m --memory-swap=512m ids-edge ...
+FROM python:3.11-slim AS build
+RUN apt-get update && apt-get install -y --no-install-recommends gcc g++ libpcap-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY requirements-runtime.txt /tmp/
+RUN pip install --no-cache-dir --prefix=/install -r /tmp/requirements-runtime.txt
+
+FROM python:3.11-slim
+# libpcap runtime only; compilers stay in the build stage
+RUN apt-get update && apt-get install -y --no-install-recommends libpcap0.8 libgomp1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 1000 ids
+COPY --from=build /install /usr/local
+WORKDIR /app
+COPY src/ src/
+COPY tests/ tests/
+# Capture needs NET_RAW/NET_ADMIN: grant with --cap-drop=ALL --cap-add=NET_RAW --cap-add=NET_ADMIN
+USER ids
+ENV PYTHONUNBUFFERED=1
+CMD ["python", "-c", "import src.features.window_features, src.capture.parser; print('ids-edge ok')"]
