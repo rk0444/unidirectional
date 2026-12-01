@@ -14,7 +14,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 Datasets go in `data/raw/` and are not committed. Sources, checksums and findings: `reports/dataset-verification.md`.
-(On Windows `pcapy-ng` needs MSVC + the Npcap SDK to build; live capture runs in Docker/WSL instead.)
+(`pcapy-ng` is skipped on Windows (it needs MSVC + the Npcap SDK); live capture runs in Docker/WSL via `python-capture`.)
 
 ## Docker
 ```

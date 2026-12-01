@@ -8,14 +8,18 @@ RUN pip install --no-cache-dir --prefix=/install -r /tmp/requirements-runtime.tx
 
 FROM python:3.11-slim
 # libpcap runtime only; compilers stay in the build stage
-RUN apt-get update && apt-get install -y --no-install-recommends libpcap0.8 libgomp1 \
-    && rm -rf /var/lib/apt/lists/* \
+# --cap-add only fills the bounding set, so a non-root process gets no caps. File caps go on a
+# separate interpreter used only for live capture; plain `python` stays unprivileged.
+RUN apt-get update && apt-get install -y --no-install-recommends libpcap0.8 libgomp1 libcap2-bin \
+    && cp /usr/local/bin/python3.11 /usr/local/bin/python-capture \
+    && setcap cap_net_raw,cap_net_admin+eip /usr/local/bin/python-capture \
+    && apt-get purge -y libcap2-bin && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 1000 ids
 COPY --from=build /install /usr/local
 WORKDIR /app
 COPY src/ src/
 COPY tests/ tests/
-# Capture needs NET_RAW/NET_ADMIN: grant with --cap-drop=ALL --cap-add=NET_RAW --cap-add=NET_ADMIN
+# Live capture: --cap-drop=ALL --cap-add=NET_RAW --cap-add=NET_ADMIN ... python-capture -m <entrypoint>
 USER ids
 ENV PYTHONUNBUFFERED=1
 CMD ["python", "-c", "import src.features.window_features, src.capture.parser; print('ids-edge ok')"]

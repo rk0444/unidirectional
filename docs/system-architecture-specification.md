@@ -97,7 +97,7 @@ The system is organised into four tiers:
 ### Module 1: Capture & Header Parser
 - **Technology**: libpcap via `pcapy-ng`; `dpkt` for parsing. Scapy is used **only** for crafting test packets, never in the hot path, because it is too slow for sustained capture.
 - **Interface setup**: the capture interface is put in promiscuous mode with no IP address and ARP disabled (`ip link set dev <if> arp off`). GRO, LRO and GSO are disabled with `ethtool -K <if> gro off lro off gso off` so that packet lengths are real on-wire sizes.
-- **Privileges**: the process runs as a non-root user with only `CAP_NET_RAW` and `CAP_NET_ADMIN` (granted with `setcap`, or with `--cap-add` in Docker). Capturing packets requires these capabilities, so the listener is *least-privilege*, not "unprivileged".
+- **Privileges**: the process runs as a non-root user with only `CAP_NET_RAW` and `CAP_NET_ADMIN` (granted with `setcap`). In Docker, `--cap-add` alone is not enough for a non-root user: it only fills the bounding set, so the process's effective set stays empty (tested in Week 1). The runtime image therefore puts `setcap cap_net_raw,cap_net_admin+eip` on a separate interpreter, `python-capture`, which is used only for live capture and needs `--cap-add=NET_RAW --cap-add=NET_ADMIN`. Plain `python` keeps no capabilities. Capturing packets requires these capabilities, so the listener is *least-privilege*, not "unprivileged".
 - **Overload behaviour**: the hand-off queue is bounded. When it is full, new headers are dropped and counted. Every window records its drop rate. Windows with a drop rate > 1% are flagged `degraded` in the alert payload, because dropped packets distort counts and entropy. This is a known limitation during very large floods.
 
 ### Module 2: Window Feature Extractor
@@ -132,7 +132,8 @@ The system is organised into four tiers:
 docker run --rm --network host \
   --cpus=1.0 --memory=512m --memory-swap=512m \
   --cap-drop=ALL --cap-add=NET_RAW --cap-add=NET_ADMIN \
-  -v $PWD/models:/app/models:ro ids-edge:latest
+  -v $PWD/models:/app/models:ro ids-edge:latest \
+  python-capture -m src.engine.detector
 ```
 - `--memory-swap` equal to `--memory` disables swap, so memory figures are honest.
 - Host networking is needed only in live mode; offline benchmarks run without it.

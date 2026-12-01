@@ -5,7 +5,7 @@ scikit-learn>=1.4
 xgboost-cpu>=2.1   # CPU-only build of xgboost (same import); avoids ~650 MB of CUDA/NCCL libs
 joblib>=1.3
 dpkt>=1.9.8
-pcapy-ng>=1.0.9
+pcapy-ng>=1.0.9; sys_platform != "win32"   # live capture runs on Linux only; needs MSVC + Npcap SDK on Windows
 fastapi>=0.110
 uvicorn[standard]>=0.29
 psutil>=5.9

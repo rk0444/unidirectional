@@ -59,3 +59,19 @@ def test_non_ip_and_garbage_return_none():
     arp = bytes(dpkt.ethernet.Ethernet(type=dpkt.ethernet.ETH_TYPE_ARP, data=dpkt.arp.ARP()))
     assert parse(0.0, arp) is None
     assert parse(0.0, b"\x00" * 5) is None
+
+
+def test_mutated_frames_never_raise():
+    # parse() sees untrusted bytes: malformed input must give None or a sane record, never an exception
+    import random
+    rng = random.Random(1)
+    tcp = dpkt.tcp.TCP(sport=1, dport=80, off=5, flags=dpkt.tcp.TH_ACK | dpkt.tcp.TH_PUSH, data=b"a" * 40)
+    good = eth(ip_pkt(tcp, 6))
+    for _ in range(20000):
+        b = bytearray(good)
+        for _ in range(rng.randint(1, 6)):
+            b[rng.randrange(len(b))] = rng.randrange(256)
+        b = bytes(b[:rng.randint(0, len(b))])
+        for rec in (parse(0.0, b), parse(0.0, b[14:], DLT_RAW[1])):
+            if rec is not None:
+                assert 0 <= rec[3] < 65536 and 0 <= rec[4] < 65536 and rec[6] >= 0 and rec[8] >= 0
