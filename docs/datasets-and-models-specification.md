@@ -59,7 +59,7 @@ The exact feature count of the release (reported as 82–84 depending on whether
 - **Use**:
   - PCAPs go through the window extractor, with the web server as the protected destination.
   - Each trace is split by time (70 / 10 / 20).
-  - **Cross-environment test**: one environment (default MAN-Pal, the smallest) is held out completely and used only for testing.
+  - **Cross-environment test**: **MAN-IF** (`man_if.pcap`, HTTP on port 8080) is held out completely and used only for testing. It was changed from MAN-Pal after the Week-1 check: the downloaded MAN-Pal trace is 710.5 MB of HTTPS (port 443), not 23.6 MB, and it is the only TLS trace. It stays in training so the model sees encrypted Slowloris. Then a held-out miss means the model failed to generalise to a new network, not to a new protocol. MAN-Pal test-split results are still reported per source (see `reports/dataset-verification.md`).
 - **Signature expected at the victim**:
   - one destination port (80);
   - many source ports and 5-tuples;

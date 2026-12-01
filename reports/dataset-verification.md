@@ -12,7 +12,7 @@ Checklist source: Datasets & Models Spec §6.
 5. **MAN-Pal is not the small trace the spec assumed** (§2.3: about 23.6 MB, used as the held-out environment).
    - In Zenodo record 8316038, `man_pal.pcap` is 710.5 MB and its victim serves **HTTPS on port 443**.
    - A TLS Slowloris pads its PSH payloads, so `small_psh_ratio` may behave differently there.
-   - **Decision needed before task 2.4:** keep MAN-Pal as the held-out environment (it is the hardest cross-environment test), or hold out MAN-IF instead.
+   - **Decided (2026-12-01): MAN-IF is the held-out environment.** MAN-Pal stays in training as the only TLS example. The spec (§2.3) is updated to match.
 6. **`emulated.pcap` ends with a truncated record** (11 bytes after packet 73,467). Every PCAP reader must stop cleanly on `dpkt.NeedData`.
 
 ## 1. CIC-IDS2017 PCAPs
