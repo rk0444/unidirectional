@@ -135,7 +135,9 @@ For each (window, destination):
 - attack-packet fraction ≥ 0.5 → majority attack class
 - attack-packet fraction = 0 → `BENIGN`
 - attack-packet fraction strictly between 0 and 0.5 → `MIXED`. These windows are excluded from training and reported separately in testing.
-- **Quiet windows inside a pulsing attack:** windows with no attack packets that fall inside an annotated RoQ episode (between the first and last burst) are labelled `ROQ`. The attack is still in progress, and the context features make these windows detectable.
+- **Quiet windows inside a pulsing attack:** windows with an attack fraction below 0.5 that fall inside an annotated RoQ episode (between the first and last burst) are labelled `ROQ`. This covers quiet windows and windows that catch only part of a burst. The attack is still in progress, and the context features make these windows detectable. A literal "no attack packets" rule would have turned partial-burst windows into `MIXED` while quiet ones became `ROQ`.
+- **Out-of-scope traffic:** any window that contains an `EXCLUDE` packet is labelled `EXCLUDE` and kept out of training and testing; its count is reported. `EXCLUDE` covers attacks outside the six classes (web attacks, infiltration, bot, Heartbleed) and traffic that LYCOS-IDS2017 drops, such as all of Thursday afternoon. These windows must not count as `BENIGN`.
+- **Distributed Slowloris traces:** packet labels follow the publishers' rule (`src/labels/slowloris_labels.py`). A packet is an attack packet if it belongs to a TCP connection from a listed attacker to the victim port whose HTTP request never completed; on the HTTPS trace, any attacker connection counts.
 
 ---
 

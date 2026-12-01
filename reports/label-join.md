@@ -76,6 +76,30 @@ Packets per day:
 - Open the day's PCAP in Wireshark, paste the filter, check that the packet fits its label, and fill in `checked_ok`.
 - The sample: 500 BENIGN, 100 each of BRUTE_FORCE, PORTSCAN and SLOW_HTTP, 200 VOLUMETRIC_DOS and 300 EXCLUDE. It includes 22 fallback and 141 flow_tail rows.
 
-## 5. Not covered here
-- **The Zenodo Slowloris traces have no labels.** Their attacker IPs must come from the publication (task 2.2 / 2.4).
+## 5. Distributed Slowloris traces (Zenodo 8316038)
+
+These traces ship without labels. The publishers' generator script (`gerar_base_v4.py` in the companion record, https://zenodo.org/records/23602955; all files' MD5s match the record) defines the attacker addresses and an attack connection. That rule is ported in `src/labels/slowloris_labels.py`:
+- **Attack connection:** a TCP connection from a listed attacker to the victim port whose HTTP request never completed. Completed means the header ends with a blank line and the body reaches its `Content-Length`.
+- **HTTPS trace:** every attacker connection counts.
+- **Connection boundaries:** a new connection starts at a client SYN; a retransmitted SYN does not start one.
+- Payload is read only in this offline labelling pass; the detector never sees it.
+
+The record names the traces differently; they were matched by victim port and by attacker addresses seen in the traffic. All 14 listed attacker IPs appear in their traces.
+
+| Trace (record's name) | Victim | Attackers | Attack conns | SLOW_HTTP pkts | BENIGN pkts to victim |
+| :--- | :--- | :--- | ---: | ---: | ---: |
+| `emulated` (emulado) | 192.168.7.2:80 | 192.168.4.2, .5.2, .6.2 | 1,383 of 1,391 | 6,108 | 32,648 |
+| `lan` (real, LAN-IFTO) | 10.107.0.55:8080 | 10.103.0.26, 10.102.0.253, 10.103.0.7 | 6,014 of 6,031 | 39,501 | 41,513 |
+| `man_if` (ifto, MAN-IFTO) | 192.168.200.2:8080 | 200.129.176.42, 179.253.172.47, 177.79.29.75, 177.79.33.21 | 8,547 of 8,570 | 42,084 | 89,848 |
+| `man_pal` (prefeitura, HTTPS) | 192.168.1.26:443 | 179.155.153.205, 179.105.175.44, 179.155.155.169, 191.31.173.9 | 12,255 of 12,255 | 161,028 | 227,103 |
+
+The completed-request exception matters in MAN-IF: its 23 completed attacker connections carry 5,706 packets (12% of the attackers' packets).
+
+## 6. Window labels (task 2.2)
+
+`src/labels/window_labels.py` applies Design Spec §3.3. That section is now extended with two rules the spec had left open:
+- **EXCLUDE:** any window with an EXCLUDE packet is labelled EXCLUDE and dropped.
+- **RoQ episodes:** every window inside a RoQ episode with an attack fraction below 0.5 is labelled ROQ, not only the quiet ones.
+
+## 7. Not covered here
 - **Packet labels are not saved to disk.** Task 2.4 recomputes them in the same pass that builds the windows (about 45 min for the whole week).
