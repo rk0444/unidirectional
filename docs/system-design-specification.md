@@ -128,7 +128,7 @@ Destination-port dispersion is a **scan** indicator. It is **not** a Slowloris i
 | `BRUTE_FORCE` | FTP-Patator, SSH-Patator |
 
 **Window labelling rule.** Every packet gets a ground-truth label first.
-1. **Preferred:** match the packet to a labelled flow in LYCOS-IDS2017 by 5-tuple (either orientation) with its timestamp inside the flow's start/end time.
+1. **Preferred:** match the packet to a labelled flow in LYCOS-IDS2017 by 5-tuple (either orientation) with its timestamp inside the flow's start/end time. A packet up to **1 s after a flow's end**, with no newer flow of that 5-tuple started, belongs to that flow. LycoSTand ends a flow at its first FIN/RST, so the rest of the TCP teardown falls just outside it. On Wednesday this was 58% of the Hulk packets, a median of 11 ms after the flow end (Week-3 measurement).
 2. **Fallback:** use the attacker IPs and attack time ranges published with the dataset.
 
 For each (window, destination):
