@@ -20,6 +20,6 @@ Datasets go in `data/raw/` and are not committed. Sources, checksums and finding
 ```
 docker build -f docker/Dockerfile.runtime -t ids-edge .
 docker build -f docker/Dockerfile.dev -t ids-dev .
-# Cap check: allocating 600 MB under the 512 MB cap must be OOM-killed (exit code 137)
+# Cap check (verified 2026-12-01, see reports/environment-check.md): 600 MB under the 512 MB cap is OOM-killed (exit 137)
 docker run --rm --cpus=1.0 --memory=512m --memory-swap=512m ids-edge python -c "b = bytearray(600 * 2**20)"; echo $?
 ```

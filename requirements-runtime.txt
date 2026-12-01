@@ -2,7 +2,7 @@
 numpy>=1.26,<3
 pandas>=2.1
 scikit-learn>=1.4
-xgboost>=2.0
+xgboost-cpu>=2.1   # CPU-only build of xgboost (same import); avoids ~650 MB of CUDA/NCCL libs
 joblib>=1.3
 dpkt>=1.9.8
 pcapy-ng>=1.0.9
