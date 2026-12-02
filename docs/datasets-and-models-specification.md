@@ -86,7 +86,15 @@ Public RoQ traces are scarce, so the project generates its own, following the M-
   - ON duration ∈ {0.1, 0.3, 0.5} s;
   - single and multiple attackers;
   - spoofed or fixed sources (spoofing allowed inside the isolated network only).
-- **Labels**: attack episodes are logged by the generator (start and end time, parameters). Windows are labelled with the Design Spec §3.3 rule; quiet windows inside an episode are labelled `ROQ`.
+- **Run design** (`testbed/`):
+  - A 300 s benign baseline first.
+  - Then **10 rounds**. Each round runs all nine (T, ON) pairs in shuffled order, as 40 s episodes separated by 20 s benign gaps.
+  - The attacker variant rotates per round: 1 fixed, 3 fixed, 1 spoofed, 3 spoofed.
+  - Running each pair in every round puts every configuration into the train, validation and test parts of the time split. Running the pairs back to back would have put only the last configurations into the test split.
+- **Implementation choices** (Week 3):
+  - **One subnet.** Docker drops cross-subnet traffic on internal networks, so the testbed is a single internal subnet, with host routes forcing all traffic to and from the victim through the router.
+  - **Bottleneck.** HTB at 10 Mbit/s, then netem with 10 ms delay and a 40-packet limit. Without the delay the RTT is under 1 ms and TCP never reaches a retransmission timeout.
+- **Labels**: attack packets are the UDP bursts to the victim's port 9999, which no benign traffic uses, so spoofed sources are labelled correctly too. Episode start and end come from the attackers' own burst logs (first burst start to last burst end). Windows are labelled with the Design Spec §3.3 rule: windows inside an episode with an attack fraction below 0.5 are labelled `ROQ`.
 - **Effect check**: the throughput of the legitimate iperf3 flows is recorded with and without the attack, to confirm that the generated traffic really degrades quality. The literature reports a drop from 176.61 kb/s to 27.65 kb/s at T = 1 s (*as reported*). The project reports its own measured drop.
 - **Hold-out**: one (T, ON) combination (default T = 4 s, ON = 0.1 s) is never used in training.
 

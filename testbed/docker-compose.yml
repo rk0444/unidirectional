@@ -1,0 +1,80 @@
+# Isolated RoQ testbed (Datasets & Models Spec §2.4). The only network is internal: no route to the
+# host LAN or the internet. Attack traffic is only ever addressed to the victim (10.10.0.10).
+#
+# One subnet, 10.10.0.0/24 (Docker drops cross-subnet traffic on internal bridges). Host routes send
+# everything to or from the victim through the router, whose HTB class caps traffic towards the
+# victim at 10 Mbit/s with a ~40-packet queue: the bottleneck the RoQ bursts overflow.
+#   victim .10 (nginx, iperf3 :5201/:5202) + capture (victim's netns, inbound only)
+#   router .254 | client1 .11, client2 .12 | attacker1-3 .21-.23
+#
+# Usage: see testbed/README.md
+x-node: &node
+  build: .
+  image: roq-testbed
+  cap_add: [NET_ADMIN, NET_RAW]
+  sysctls: &nosc
+    net.ipv4.conf.all.accept_redirects: 0     # nobody learns a path around the router
+    net.ipv4.conf.default.accept_redirects: 0
+    net.ipv4.conf.all.rp_filter: 0            # spoofed-source variant, inside the testbed only
+    net.ipv4.conf.default.rp_filter: 0
+
+services:
+  router:
+    <<: *node
+    command: /tb/router.sh
+    sysctls:
+      <<: *nosc
+      net.ipv4.ip_forward: 1
+      net.ipv4.conf.all.send_redirects: 0
+      net.ipv4.conf.default.send_redirects: 0
+    networks:
+      testbed: {ipv4_address: 10.10.0.254}
+
+  victim:
+    <<: *node
+    command: /tb/victim.sh
+    networks:
+      testbed: {ipv4_address: 10.10.0.10}
+
+  capture:
+    <<: *node
+    network_mode: "service:victim"           # the sensor sits on the victim's link, sees inbound only
+    sysctls: {}
+    depends_on: [victim]
+    command: /tb/capture.sh
+    volumes: ["../data/raw/roq:/captures"]
+
+  client1: &client
+    <<: *node
+    command: /tb/client.sh 5201
+    depends_on: [victim, router]
+    networks:
+      testbed: {ipv4_address: 10.10.0.11}
+  client2:
+    <<: *client
+    command: /tb/client.sh 5202
+    networks:
+      testbed: {ipv4_address: 10.10.0.12}
+
+  attacker1: &attacker
+    <<: *node
+    command: /tb/attacker.sh 1
+    depends_on: [victim, router]
+    volumes: ["../data/raw/roq:/captures"]   # reads the schedule, writes its burst log
+    networks:
+      testbed: {ipv4_address: 10.10.0.21}
+  attacker2:
+    <<: *attacker
+    command: /tb/attacker.sh 2
+    networks:
+      testbed: {ipv4_address: 10.10.0.22}
+  attacker3:
+    <<: *attacker
+    command: /tb/attacker.sh 3
+    networks:
+      testbed: {ipv4_address: 10.10.0.23}
+
+networks:
+  testbed:
+    internal: true
+    ipam: {config: [{subnet: 10.10.0.0/24}]}

@@ -1,0 +1,48 @@
+# RoQ testbed (task 2.3)
+
+An isolated Docker testbed that generates Reduction-of-Quality (RoQ) traces (Datasets & Models Spec §2.4).
+
+## Isolation
+- **Network:** a single network, created with `internal: true`. No container has a default route. Checked from the router, victim, client1 and attacker1: 1.1.1.1 and the host LAN gateway do not answer.
+- **Docker bridge address:** 10.10.0.1, the Docker bridge's own address inside the Docker VM, does answer. It is not a real host, and nothing is addressed to it.
+- **Attack target:** attack traffic is only ever addressed to the victim (10.10.0.10). Its rate is capped at one packet per 100 µs per attacker, and the router caps everything reaching the victim at 10 Mbit/s.
+- **Spoofed sources:** used only inside this network (`--rand-source`).
+
+## Topology (one subnet, 10.10.0.0/24)
+On internal bridges Docker drops traffic between subnets, so everything sits in one subnet. Host routes force all traffic to and from the victim through the router.
+
+| Container | Address | Role |
+| :--- | :--- | :--- |
+| `victim` | .10 | nginx, plus iperf3 servers on :5201 and :5202 |
+| `capture` | (victim's network namespace) | `tcpdump -Q in -s 128`: the one-way sensor, inbound packets, headers only |
+| `router` | .254 | HTB 10 Mbit/s towards the victim, then netem with 10 ms delay and a 40-packet limit. Redirects are off. |
+| `client1`, `client2` | .11, .12 | continuous iperf3 upload, plus web requests at random intervals |
+| `attacker1`–`attacker3` | .21–.23 | `hping3` UDP bursts to the victim's port 9999, following the schedule |
+
+NIC offloads (TSO/GSO/GRO/LRO) are off on every interface, so the capture shows real on-wire packet sizes.
+
+## Run (from `testbed/`)
+```
+docker compose down -t 2                         # stop the old run
+# move or delete the old data/raw/roq/schedule.csv, bursts_*.csv and roq_*.pcap first:
+# attackers read the schedule once, when they start
+docker compose up -d --build                     # starts a new capture file
+docker compose exec attacker1 /tb/make_schedule.sh
+```
+`make_schedule.sh` plans the whole run in absolute epoch seconds and writes `data/raw/roq/schedule.csv`:
+- a 300 s benign baseline;
+- then 10 rounds. Each round runs all nine (T, ON) pairs, with T ∈ {1, 2, 4} s and ON ∈ {0.1, 0.3, 0.5} s, in shuffled order;
+- each episode is 40 s of pulses followed by a 20 s benign gap;
+- the attacker variant rotates per round: 1 fixed, 3 fixed, 1 spoofed, 3 spoofed.
+
+Because every configuration appears in every part of the time split (train/val/test), the hold-out pair (T = 4, ON = 0.1) is dropped by configuration, not by time.
+
+The whole run takes about 95 minutes. Override the defaults with `-e ROUNDS=… -e EPISODE=… -e GAP=… -e BASELINE=…`.
+
+Each attacker logs its actual bursts to `data/raw/roq/bursts_attacker<N>.csv`. An episode runs from its first burst start to its last burst end (`src/labels/roq_labels.py`).
+
+## Effect check
+```
+python -m testbed.throughput data/raw/roq/<capture>.pcap data/raw/roq
+```
+Measures iperf3 goodput at the victim per (T, ON), against the no-attack seconds.
