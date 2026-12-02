@@ -2,7 +2,8 @@
 
 Attack packets are the UDP bursts to the victim's port 9999; no benign traffic uses UDP there, so
 spoofed sources are labelled correctly too. An episode runs from its first burst start to its last
-burst end, taken from the attackers' own burst logs (bursts_attacker<N>.csv).
+burst end plus DRAIN, taken from the attackers' own burst logs (bursts_attacker<N>.csv). DRAIN
+covers packets still in the router queue and netem delay when hping3 exits (measured: <= 11 ms).
 """
 import bisect
 import csv
@@ -11,6 +12,8 @@ import os
 
 VICTIM, ATTACK_PORT = "10.10.0.10", 9999
 ROQ, BENIGN = "ROQ", "BENIGN"
+DRAIN = 0.05
+BASELINE = 300.0   # make_schedule.sh default; the run starts this long before the first episode
 
 
 def packet_label(p):
@@ -28,8 +31,10 @@ class Episodes:
                     s, e = float(r["burst_start"]), float(r["burst_end"])
                     lo, hi = span.get(r["episode"], (s, e))
                     span[r["episode"]] = (min(lo, s), max(hi, e))
-        self.rows = sorted((lo, hi, plan[ep]) for ep, (lo, hi) in span.items())
+        self.rows = sorted((lo, hi + DRAIN, plan[ep]) for ep, (lo, hi) in span.items())
         self.starts = [r[0] for r in self.rows]
+        # Before this: container start-up and manual checks (may include test attack packets). Not data.
+        self.run_start = self.starts[0] - BASELINE
 
     def at(self, ts):
         """The schedule row of the episode covering ts, or None."""

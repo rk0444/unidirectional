@@ -19,8 +19,9 @@ def test_episode_span_from_burst_logs(tmp_path):
     eps = Episodes(tmp_path)
     assert eps.at(99.995)["episode"] == "0"            # earliest burst start over all attackers
     assert eps.at(110.0)["T"] == "2"                   # between bursts: still the episode
-    assert eps.at(118.3)["ON"] == "0.3"                # last burst end, inclusive
+    assert eps.at(118.34)["ON"] == "0.3"               # last burst end + DRAIN (queue drain), inclusive
     assert eps.at(119.0) is None                       # after the last burst: the episode is over
     assert eps.at(125.0) is None
-    assert eps.at(149.1)["episode"] == "1" and eps.at(149.2) is None
+    assert eps.at(149.1)["episode"] == "1" and eps.at(149.16) is None
     assert eps.at(50.0) is None
+    assert eps.run_start == 99.99 - 300

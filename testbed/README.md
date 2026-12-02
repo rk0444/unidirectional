@@ -6,7 +6,7 @@ An isolated Docker testbed that generates Reduction-of-Quality (RoQ) traces (Dat
 - **Network:** a single network, created with `internal: true`. No container has a default route. Checked from the router, victim, client1 and attacker1: 1.1.1.1 and the host LAN gateway do not answer.
 - **Docker bridge address:** 10.10.0.1, the Docker bridge's own address inside the Docker VM, does answer. It is not a real host, and nothing is addressed to it.
 - **Attack target:** attack traffic is only ever addressed to the victim (10.10.0.10). Its rate is capped at one packet per 100 Âµs per attacker, and the router caps everything reaching the victim at 10 Mbit/s.
-- **Spoofed sources:** used only inside this network (`--rand-source`).
+- **Spoofed sources:** used only inside this network. Docker drops frames whose source is outside the internal subnet, so spoofed episodes draw a random source per packet from the unused range 10.10.0.100–.249 (an nftables rewrite in the attacker; `hping3 --rand-source` never arrives).
 
 ## Topology (one subnet, 10.10.0.0/24)
 On internal bridges Docker drops traffic between subnets, so everything sits in one subnet. Host routes force all traffic to and from the victim through the router.

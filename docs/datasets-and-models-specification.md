@@ -87,14 +87,15 @@ Public RoQ traces are scarce, so the project generates its own, following the M-
   - single and multiple attackers;
   - spoofed or fixed sources (spoofing allowed inside the isolated network only).
 - **Run design** (`testbed/`):
-  - A 300 s benign baseline first.
+  - A 300 s benign baseline first. The dataset starts there (first episode start − 300 s); anything earlier in the capture is start-up and setup checks, not data.
   - Then **10 rounds**. Each round runs all nine (T, ON) pairs in shuffled order, as 40 s episodes separated by 20 s benign gaps.
   - The attacker variant rotates per round: 1 fixed, 3 fixed, 1 spoofed, 3 spoofed.
   - Running each pair in every round puts every configuration into the train, validation and test parts of the time split. Running the pairs back to back would have put only the last configurations into the test split.
 - **Implementation choices** (Week 3):
   - **One subnet.** Docker drops cross-subnet traffic on internal networks, so the testbed is a single internal subnet, with host routes forcing all traffic to and from the victim through the router.
+  - **Spoofing.** Docker drops frames on an internal network whose source is outside its subnet, so fully random sources (`hping3 --rand-source`) never reach the victim; the first run lost all 36 spoofed episodes this way. Spoofed episodes therefore use a random source per packet from the unused range 10.10.0.100–.249, rewritten by nftables in the attacker container. Up to 150 distinct sources per window is enough to raise `distinct_src_ips` and source entropy; spoofing over the whole IPv4 space is not reproduced.
   - **Bottleneck.** HTB at 10 Mbit/s, then netem with 10 ms delay and a 40-packet limit. Without the delay the RTT is under 1 ms and TCP never reaches a retransmission timeout.
-- **Labels**: attack packets are the UDP bursts to the victim's port 9999, which no benign traffic uses, so spoofed sources are labelled correctly too. Episode start and end come from the attackers' own burst logs (first burst start to last burst end). Windows are labelled with the Design Spec §3.3 rule: windows inside an episode with an attack fraction below 0.5 are labelled `ROQ`.
+- **Labels**: attack packets are the UDP bursts to the victim's port 9999, which no benign traffic uses, so spoofed sources are labelled correctly too. Episode start and end come from the attackers' own burst logs (first burst start to last burst end plus 50 ms, which covers packets still queued at the bottleneck: measured at most 11 ms after the last burst). Windows are labelled with the Design Spec §3.3 rule: windows inside an episode with an attack fraction below 0.5 are labelled `ROQ`.
 - **Effect check**: the throughput of the legitimate iperf3 flows is recorded with and without the attack, to confirm that the generated traffic really degrades quality. The literature reports a drop from 176.61 kb/s to 27.65 kb/s at T = 1 s (*as reported*). The project reports its own measured drop.
 - **Hold-out**: one (T, ON) combination (default T = 4 s, ON = 0.1 s) is never used in training.
 

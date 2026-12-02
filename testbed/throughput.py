@@ -24,7 +24,7 @@ def main(pcap, capture_dir):
     seconds_state = {}
     for _, ts, buf, lt in iter_pcap(pcap):
         p = parse(ts, buf, lt)
-        if p is None or p[2] != VICTIM:
+        if p is None or p[2] != VICTIM or ts < eps.run_start:
             continue
         row = eps.at(ts)
         sec = int(ts)
