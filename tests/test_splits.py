@@ -52,6 +52,13 @@ def test_short_trace_params():
     assert {"train", "val", "test"} <= set(s[df["label"] == "PORTSCAN"])
 
 
+def test_cut_ignores_excluded_tail():
+    df = frame(10_000)
+    df.loc[5000:, "label"] = "EXCLUDE"                    # e.g. Thursday afternoon
+    s = pd.Series(assign(df, plan(df)))
+    assert {"train", "val", "test"} <= set(s[df["label"] == "BENIGN"])
+
+
 def test_roq_holdout_spans_episode_plus_ctx():
     df = pd.DataFrame({"window_start": [10, 11, 12, 30, 31], "episode": [1, 1, 1, 2, 2],
                        "T": [4.0, 4.0, 4.0, 1.0, 1.0], "ON": [0.1, 0.1, 0.1, 0.1, 0.1]})

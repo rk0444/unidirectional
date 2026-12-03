@@ -1,7 +1,7 @@
 """Task 2.4: temporal train / val / test splits with purge gaps (Methodology §7.2).
 
 Per capture day or trace:
-- the timeline is cut 70 / 10 / 20 (train / val / test);
+- the usable timeline (first to last non-EXCLUDE window) is cut 70 / 10 / 20 (train / val / test);
 - every attack period (windows of one attack class merged across gaps < 10 min, at least
   MIN_PERIOD long; overlapping periods of different classes are joined) is cut 70 / 10 / 20 on its
   own timeline instead, so each attack class reaches all three splits;
@@ -63,7 +63,9 @@ def overlay(iv, new):
 
 
 def plan(df, holdout=(), purge_s=60, min_period=600):
-    t0, t1 = float(df["window_start"].min()), float(df["window_start"].max()) + 1
+    use = df[df["label"] != "EXCLUDE"]                 # cut the usable timeline: Thursday afternoon is all EXCLUDE
+    use = use if len(use) else df
+    t0, t1 = float(use["window_start"].min()), float(use["window_start"].max()) + 1
     iv = cut(t0, t1)
     for a, b in attack_periods(df, min_period):
         iv = overlay(iv, cut(float(a), float(b)))

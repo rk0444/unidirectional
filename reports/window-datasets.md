@@ -32,15 +32,17 @@ python -m src.datasets.splits                   # writes the plans, prints the t
 
 | Label | train | val | test | purge | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| BENIGN | 400,789 | 40,544 | 99,511 | 6,803 | 547,647 |
+| BENIGN | 387,475 | 43,510 | 109,442 | 7,220 | 547,647 |
 | VOLUMETRIC_DOS | 1,196 | 212 | 332 | 212 | 1,952 |
 | SLOW_HTTP | 1,490 | 201 | 233 | 84 | 2,008 |
 | PORTSCAN | 292 | 37 | 46 | 24 | 399 |
 | BRUTE_FORCE | 3,828 | 448 | 935 | 194 | 5,405 |
 | MIXED | 443 | 53 | 110 | 41 | 647 |
-| EXCLUDE | 38,513 | 16,473 | 25,054 | 621 | 80,661 |
+| EXCLUDE | 6,286 | 1,242 | 73,027 | 106 | 80,661 |
 
-Every attack class has windows in train, validation and test. `EXCLUDE` is mostly Thursday, which LYCOS drops after midday: 76,039 of Thursday's 122,285 windows.
+Every attack class has windows in train, validation and test.
+
+`EXCLUDE` is mostly Thursday, which LYCOS drops after midday: 76,039 of Thursday's 122,285 windows. The 70 / 10 / 20 cut is therefore placed on each day's usable timeline, from the first to the last non-`EXCLUDE` window. Otherwise Thursday's val and test would be almost all `EXCLUDE`, and all of its benign windows would sit in train.
 
 ## Distributed Slowloris (2,929 windows)
 
@@ -75,7 +77,14 @@ Every attack class has windows in train, validation and test. `EXCLUDE` is mostl
 
 `BENIGN` windows: train 1,593, val 164, test 1,534, holdout 50, purge 41. The test split holds the 20-minute benign tail recorded after the last episode.
 
+## Checks (2026-12-03 audit)
+- **Packet totals:** the summed `pkt_count` per CIC day equals the task 2.1 label-join count (6,745,692 / 6,738,771 / 8,000,542 / 5,559,833 / 5,888,922).
+- **Clean values:** no duplicate (window, destination) rows, and no NaN or infinite values.
+- **Negative IATs:** a few hundred windows per CIC day (5–7 in RoQ and MAN-IF) have a slightly negative `iat_min_ms` or `iat_mean_ms`. This is the documented timestamp disorder (`reports/dataset-verification.md` item 9).
+- **Independent recount:** separate pandas code recomputed `pkt_count` and the label of every window from the packet labels. It does not use `window_label` or `WindowAggregator`. Results match the parquet files exactly for RoQ, all four Slowloris traces and the three CIC attack days (Tuesday, Wednesday, Friday: 379,335 windows): 0 differences. Monday (all benign) and Thursday were not recounted.
+
 ## Choices and deviations (spec updated in the same change)
+0. **Usable timeline.** Each day or trace is cut over its first to last non-`EXCLUDE` window.
 1. **Attack periods are cut on their own.**
    - **The problem:** a plain day-level 70 / 10 / 20 cut leaves some classes out of test. For example, Tuesday's SSH-Patator ends before the 80% mark.
    - **The rule:** each attack period is cut 70 / 10 / 20 on its own timeline. A period is the windows of one class, merged across gaps under 10 minutes, at least 10 minutes long.
@@ -86,7 +95,17 @@ Every attack class has windows in train, validation and test. `EXCLUDE` is mostl
 ## Gaps to know about
 - **Slowloris val has no `SLOW_HTTP` windows.** Each trace's val slice is 10% of a short attack period and falls on `MIXED` or benign seconds. Pooled val still has 201 `SLOW_HTTP` windows from CIC-IDS2017.
 - **Slowloris test is thin.** Excluding MAN-IF, it has 35 `SLOW_HTTP` windows, only 2 of them from `lan`. Per-trace Slowloris recall on test is therefore not meaningful. The MAN-IF hold-out (58 windows) is the main Slowloris test.
-- **Slowloris windows are mostly not `SLOW_HTTP`.** Even inside their attack periods, most windows are `MIXED` or `BENIGN`. For example, `lan` has 67 `SLOW_HTTP` and 72 `MIXED` windows in a 535 s attack span. Slowloris sends few packets per second, so benign traffic to the same server often outweighs it, and the ≥ 0.5 rule then calls the window `MIXED`. Task 2.5 (EDA) should look at whether this rule suits slow attacks.
+- **Most seconds of a Slowloris attack contain no attack packets.** Slowloris sends its keep-alive headers on all connections at once, then stays silent, and the ≥ 0.5 rule labels those silent seconds `BENIGN`. The labeller itself catches nearly every attacker packet (for example 39,501 of 39,647 in `lan`; MAN-IF's completed connections are the documented exception).
+
+  | Trace | Seconds in attack span | No attack packets | Under 0.5 attack packets (`MIXED`) | 0.5 or more (`SLOW_HTTP`) |
+  | :--- | ---: | ---: | ---: | ---: |
+  | emulated | 145 | 78 | 37 | 30 |
+  | lan | 344 | 205 | 72 | 67 |
+  | man_if | 603 | 507 | 38 | 58 |
+  | man_pal | 486 | 181 | 211 | 94 |
+
+  This is a labelling-policy question, not a bug. The silent seconds may look like benign traffic, and the ctx5 history (5 s) is shorter than the keep-alive gaps.
+- **`man_pal` was captured with NIC offloads on, like CIC-IDS2017.** 78% of its windows hold packets over 1500 B (`bin_vlarge` > 0), against 9–13% of CIC windows and 0% for the other traces and RoQ. Methodology §7.1 says to drop `bin_vlarge` > 0 windows after investigating, which would remove most of `man_pal`. This is part of the open offload decision for task 2.5 (`reports/dataset-verification.md` item 7).
 - **RoQ (T = 2 s, ON = 0.3 s) has no val windows.** The 60 s purge at the val boundary fell on that configuration's only val episode.
 - **`PORTSCAN` has only 399 windows** across 139 minutes of scanning, so most seconds of the scan period do not reach the 0.5 attack fraction.
 - **Purge counts are the windows removed** at every change of split.
