@@ -80,7 +80,8 @@ Public RoQ traces are scarce, so the project generates its own, following the M-
   - 1 router container with a constrained egress queue (`tc tbf`);
   - 2–3 benign clients producing continuous web and iperf3 traffic;
   - 1–3 attacker containers;
-  - a capture container on the victim side running `tcpdump` (inbound direction only).
+  - a capture container on the victim side running `tcpdump` (inbound direction only);
+  - a second capture on the router's link, recording packets for the victim as they arrive, in front of the bottleneck queue (`edge_*.pcap`, dataset `roqedge`). Added after the task 2.5 EDA: at the victim, behind a link kept full by iperf3, the bursts replace benign packets instead of adding to them, so the pulse shape barely shows (`reports/eda.md` §3). Both views share the episodes and labels.
 - **Parameter grid**:
   - period T ∈ {1, 2, 4} s;
   - ON duration ∈ {0.1, 0.3, 0.5} s;

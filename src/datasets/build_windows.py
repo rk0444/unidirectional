@@ -8,7 +8,7 @@ code filters them out.
 Usage (repo root):
   python -m src.datasets.build_windows cic [Monday Tuesday ...]
   python -m src.datasets.build_windows slowloris [emulated lan man_if man_pal]
-  python -m src.datasets.build_windows roq
+  python -m src.datasets.build_windows roq [roq roqedge]
 """
 import glob
 import os
@@ -24,7 +24,24 @@ from src.labels import flow_join, roq_labels, slowloris_labels
 from src.labels.window_labels import window_label
 
 RAW, OUT = "data/raw", "data/windows"
+MTU = 1500
 CIC_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+
+
+def resegment(p, mtu=MTU):
+    """Split a TCP packet merged by NIC offloads (IP length > MTU) into the MTU-sized segments the
+    wire carried: each repeats the IP+TCP headers, FIN and PSH stay on the last one, all share the
+    timestamp. Other packets pass unchanged. Live capture runs with offloads off, so this only
+    changes the offline datasets (CIC-IDS2017, man_pal); see reports/eda.md §4."""
+    ts, src, dst, sport, dport, proto, ip_len, flags, payload_len = p
+    hdr = ip_len - payload_len
+    if proto != 6 or ip_len <= mtu or hdr >= mtu:
+        return [p]
+    mss = mtu - hdr
+    n = -(-payload_len // mss)
+    mid = (flags[0], flags[1], 0, flags[3], 0, flags[5])
+    return [(ts, src, dst, sport, dport, proto, hdr + min(mss, payload_len - i * mss),
+             flags if i == n - 1 else mid, min(mss, payload_len - i * mss)) for i in range(n)]
 
 
 def windows(pcap, is_protected, label, episodes=None, t_min=None):
@@ -54,9 +71,12 @@ def windows(pcap, is_protected, label, episodes=None, t_min=None):
         p = parse(ts, buf, lt)
         if p is None:
             continue
-        yield from rows(agg.push(p))
-        if p[2] in agg.states:                  # counted (protected, not overflow)
-            counts[(agg.t0, p[2])][label(p)] += 1
+        lab = None
+        for q in resegment(p):
+            yield from rows(agg.push(q))
+            if q[2] in agg.states:              # counted (protected, not overflow)
+                lab = lab or label(p)           # once per captured packet: labellers keep state
+                counts[(agg.t0, q[2])][lab] += 1
     yield from rows(agg.flush())
     if agg.overflow:
         print(f"  overflow packets (> {agg.max_dsts} destinations): {agg.overflow:,}")
@@ -84,11 +104,17 @@ def build_slowloris(name):
     save(windows(pcap, lambda d: d == victim, lab.label), "slowloris", name)   # the victim is the protected host
 
 
-def build_roq():
+# RoQ sensor views (reports/eda.md §3): roq = the victim's link, behind the bottleneck;
+# roqedge = the router's link, in front of it. Same episodes, same labels.
+ROQ_VIEWS = {"roq": "roq_*.pcap", "roqedge": "edge_*.pcap"}
+ROQ_RUN = "run3"
+
+
+def build_roq(view="roq"):
     d = os.path.join(RAW, "roq")
     eps = roq_labels.Episodes(d)
-    pcap = sorted(glob.glob(os.path.join(d, "roq_*.pcap")))[-1]
-    save(windows(pcap, lambda x: x == roq_labels.VICTIM, roq_labels.packet_label, eps, eps.run_start), "roq", "run2")
+    pcap = sorted(glob.glob(os.path.join(d, ROQ_VIEWS[view])))[-1]
+    save(windows(pcap, lambda x: x == roq_labels.VICTIM, roq_labels.packet_label, eps, eps.run_start), view, ROQ_RUN)
 
 
 if __name__ == "__main__":
@@ -101,4 +127,5 @@ if __name__ == "__main__":
         for name in names or list(slowloris_labels.TRACES):
             build_slowloris(name)
     elif kind == "roq":
-        build_roq()
+        for view in names or list(ROQ_VIEWS):
+            build_roq(view)

@@ -54,7 +54,7 @@ SIGNATURES = [
 
 
 def all_windows():
-    df = pd.concat([load(s) for s in ("cic", "slowloris", "roq")], ignore_index=True)
+    df = pd.concat([load(s) for s in ("cic", "slowloris", "roq", "roqedge")], ignore_index=True)
     df["iat_cv"] = np.where(df["iat_mean_ms"] > 0, df["iat_std_ms"] / df["iat_mean_ms"].where(df["iat_mean_ms"] > 0), 0.0)
     df["small_frac"] = df["bin_small"] / df["pkt_count"]
     return df
@@ -94,23 +94,25 @@ def best_features(tr, k=6):
     return pd.Series(out)
 
 
-def roq_by_config(tr, feats=("subbin_cv", "ctx5_subbin_cv", "pkt_count", "distinct_dst_ports")):
-    ben = tr[(tr["source"] == "roq") & (tr["label"] == "BENIGN")]
+def roq_by_config(tr, feats=("subbin_cv", "subbin_peak_ratio", "ctx5_subbin_cv", "pkt_count", "distinct_dst_ports")):
+    """Per sensor view (roq = victim, roqedge = in front of the bottleneck) and (T, ON)."""
     rows = []
-    for (T, on), g in tr[tr["label"] == "ROQ"].groupby(["T", "ON"]):
-        rows.append({"T": T, "ON": on, "n": len(g), **{f: round(auc(g[f].to_numpy(), ben[f].to_numpy(), ">"), 3) for f in feats}})
+    for (src, T, on), g in tr[tr["label"] == "ROQ"].groupby(["source", "T", "ON"]):
+        ben = tr[(tr["source"] == src) & (tr["label"] == "BENIGN")]
+        rows.append({"view": src, "T": T, "ON": on, "n": len(g),
+                     **{f: round(auc(g[f].to_numpy(), ben[f].to_numpy(), ">"), 3) for f in feats}})
     return pd.DataFrame(rows)
 
 
 def roq_active_frac(tr):
     """Spec: for period <= 1 s, subbin_active_frac ~ ON / T."""
     r = tr[(tr["label"] == "ROQ") & (tr["T"] == 1.0)]
-    return r.groupby("ON")["subbin_active_frac"].median()
+    return r.groupby(["source", "ON"])["subbin_active_frac"].median()
 
 
 def identity(df):
     """Predict the source dataset of BENIGN windows; train on train, score on test + holdout."""
-    b = df[df["label"] == "BENIGN"].assign(who=lambda d: d["source"])
+    b = df[(df["label"] == "BENIGN") & (df["source"] != "roqedge")].assign(who=lambda d: d["source"])   # one view per dataset
     tr = b[b["split"] == "train"]
     tr = tr.sample(frac=1, random_state=0).groupby("who").head(20_000)       # cap CIC's 387k windows
     te = b[b["split"].isin(["test", "holdout"])]

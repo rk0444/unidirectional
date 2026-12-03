@@ -166,7 +166,7 @@ Threat classes on the dashboard are exactly the model's classes: `VOLUMETRIC_DOS
 ### 7.1 Data preparation
 1. Extract window features from **raw PCAPs** with the project's own extractor. Pre-computed flow CSVs are never used as model input for the window models.
 2. Label packets, then windows, using the rule in Design Spec §3.3: majority attack fraction ≥ 0.5, `MIXED` windows excluded from training, and quiet in-episode RoQ windows labelled `ROQ`.
-3. Clean the data: drop windows with `bin_vlarge` > 0 (a sign of offload artefacts) after investigating them, and check for NaN or infinite values (there should be none, by construction).
+3. Clean the data: undo offload artefacts, and check for NaN or infinite values (there should be none, by construction). CIC-IDS2017 and the MAN-Pal trace were captured with NIC offloads on, so some TCP packets are merged segments over 1500 B. When the offline PCAPs are windowed, each such packet is split into the MTU-sized segments the wire carried (headers repeated, FIN/PSH on the last, same timestamp; `resegment` in `src/datasets/build_windows.py`). Live capture runs with offloads off and never sees these packets. Dropping the affected windows instead, as first planned, would remove 11% of CIC benign windows (all its large transfers) and 94% of MAN-Pal's attack windows (task 2.5 EDA, `reports/eda.md` §4).
 
 ### 7.2 Splits (no temporal leakage)
 Neighbouring windows are almost identical. A random shuffle would put near-duplicates in both the training and test sets and inflate scores. The project therefore splits by time.

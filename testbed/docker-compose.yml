@@ -5,6 +5,7 @@
 # everything to or from the victim through the router, whose HTB class caps traffic towards the
 # victim at 10 Mbit/s with a ~40-packet queue: the bottleneck the RoQ bursts overflow.
 #   victim .10 (nginx, iperf3 :5201/:5202) + capture (victim's netns, inbound only)
+#   capture_edge (router's netns): packets for the victim as they reach the router, before the queue
 #   router .254 | client1 .11, client2 .12 | attacker1-3 .21-.23
 #
 # Usage: see testbed/README.md
@@ -42,6 +43,14 @@ services:
     sysctls: {}
     depends_on: [victim]
     command: /tb/capture.sh
+    volumes: ["../data/raw/roq:/captures"]
+
+  capture_edge:
+    <<: *node
+    network_mode: "service:router"           # second view: in front of the bottleneck (reports/eda.md §3)
+    sysctls: {}
+    depends_on: [router]
+    command: ["/tb/capture.sh", "edge", "ip and dst host 10.10.0.10"]
     volumes: ["../data/raw/roq:/captures"]
 
   client1: &client

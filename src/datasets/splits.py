@@ -26,7 +26,7 @@ FRAC, MERGE_GAP, CTX_S = (0.7, 0.1, 0.2), 600, 5
 # source -> (purge s, min attack period s). Slowloris traces last 8.5-13 min with 3.5-9 min attacks:
 # a 60 s purge would leave them no val/test part. 10 s still exceeds the 5 s ctx5 history, the only
 # feature that reaches across windows.
-PARAMS = {"cic": (60, 600), "roq": (60, 600), "slowloris": (10, 60)}
+PARAMS = {"cic": (60, 600), "roq": (60, 600), "roqedge": (60, 600), "slowloris": (10, 60)}
 NOT_ATTACK = {"BENIGN", "MIXED", "EXCLUDE"}
 SLOW_HOLDOUT = "man_if"                 # Datasets Spec §2.3
 ROQ_HOLDOUT = (4.0, 0.1)                # (T, ON), Datasets Spec §2.4
@@ -102,7 +102,7 @@ def make(source):
         hold = ()
         if source == "slowloris" and part == SLOW_HOLDOUT:
             hold = [(df["window_start"].min(), df["window_start"].max() + 1)]
-        elif source == "roq":
+        elif source in ("roq", "roqedge"):
             hold = roq_holdout(df)
         plans[part] = plan(df, hold, *PARAMS[source])
     with open(os.path.join(SPLITS, f"{source}.json"), "w") as f:
@@ -125,7 +125,7 @@ def load(source):
 
 if __name__ == "__main__":
     os.makedirs(SPLITS, exist_ok=True)
-    for source in ("cic", "slowloris", "roq"):
+    for source in PARAMS:
         if not parts(source):
             continue
         make(source)

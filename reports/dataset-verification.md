@@ -17,7 +17,7 @@ Checklist source: Datasets & Models Spec §6.
 6. **`emulated.pcap` ends with a truncated record** (11 bytes after packet 73,467). Every PCAP reader must stop cleanly on `dpkt.NeedData`.
 7. **CIC-IDS2017 was captured with NIC offloads on.** In the first 6.39M Wednesday packets, **1,506,243 (24%) have an IP total length over 1500 B**, i.e. merged (GRO/TSO) segments.
    - Live capture with offloads disabled (Design Spec §3.1) will never produce these, so `bin_vlarge`, `len_mean`, `len_var` and `byte_count` would differ between training and serving.
-   - **Decision needed in Phase 2 (task 2.4/2.5):** for example, split oversized packets into ⌈len/1500⌉ MTU-sized packets before windowing, or drop the length-shape features. Measure the effect either way.
+   - **Decided (2026-12-04, task 2.5):** oversized TCP packets are split into MTU-sized segments when the offline PCAPs are windowed (Methodology §7.1). The measurement is in `reports/eda.md` §4.
 8. **The expected Slowloris signature is weak in the data.** Spec §3.2 predicts a high `small_psh_ratio` and a low `len_var`.
    - CIC: windows on 192.168.10.50 during the slowloris attack have a median `small_psh_ratio` of **0.000**, a median `len_var` of about 11,900, and a median of 19 source ports.
    - Zenodo traces: only 1–4% of packets to the HTTP victims are PSH with a 1–100 B payload.

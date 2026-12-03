@@ -51,3 +51,13 @@ def test_roq_episode_columns(tmp_path):
     assert [(r["window_start"], r["label"], r["episode"], r["T"]) for r in rows[:2]] == [
         (100, "ROQ", 7, 2.0), (101, "ROQ", 7, 2.0)]
     assert rows[2]["label"] == "BENIGN" and rows[2]["episode"] == -1
+
+
+def test_resegment_offload_packet():
+    from src.datasets.build_windows import resegment
+    p = (1.0, "a", "b", 1, 80, 6, 4380, (0, 1, 1, 0, 1, 0), 4380 - 52)   # 3 merged segments, 52 B headers
+    segs = resegment(p)
+    assert [s[6] for s in segs] == [1500, 1500, 1484] and sum(s[8] for s in segs) == p[8]
+    assert [s[7] for s in segs] == [(0, 1, 0, 0, 0, 0)] * 2 + [p[7]]      # FIN/PSH on the last only
+    assert resegment(p[:6] + (1500,) + p[7:]) == [p[:6] + (1500,) + p[7:]]
+    assert resegment(p[:5] + (17,) + p[6:]) == [p[:5] + (17,) + p[6:]]    # not TCP: unchanged
