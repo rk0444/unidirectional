@@ -69,12 +69,23 @@ Packets per day:
 3. **The SLOW_HTTP fallback (1,404 packets)** is attacker packets on port 80 inside the slowloris window, more than 1 s after any flow with their 5-tuple. That fits keep-alives on connections LycoSTand had already timed out. They are labelled by the rule, as the spec intends.
 4. **Unmatched benign packets are 0.12%.**
 
-## 4. Manual spot-check (still to do: by hand in Wireshark)
+## 4. Manual spot-check (done 2026-12-03)
 
-`reports/spot_check/<Day>.csv` holds up to 100 random packets per class per day (seed 0).
-- Each row has the frame number, timestamp, 5-tuple, label, how the label was found, and a Wireshark filter (`frame.number == N`).
-- Open the day's PCAP in Wireshark, paste the filter, check that the packet fits its label, and fill in `checked_ok`.
-- The sample: 500 BENIGN, 100 each of BRUTE_FORCE, PORTSCAN and SLOW_HTTP, 200 VOLUMETRIC_DOS and 300 EXCLUDE. It includes 22 fallback and 141 flow_tail rows.
+`reports/spot_check/<Day>.csv` holds up to 100 random packets per class per day (seed 0): 500 BENIGN, 100 each of BRUTE_FORCE, PORTSCAN and SLOW_HTTP, 200 VOLUMETRIC_DOS and 300 EXCLUDE, including 22 fallback and 141 flow_tail rows. `python -m src.labels.spot_extract` cuts these packets into `data/spot_check/<Day>_sample.pcap` (not in git), where Wireshark's packet N is the row's `sample_no`.
+
+**Mechanical check (script):** all 1,300 sample packets match their CSV rows (addresses, ports, protocol, timestamp): 0 mismatches.
+
+**Manual check (Wireshark, by hand):** 20 rows per attack class and day, the first 20 by `sample_no`, listed in `reports/spot_check/<Day>_attacks.csv`. BENIGN rows (Monday) and EXCLUDE rows (all of Thursday's sampled attacks) were not judged by hand, as these labels are not trained on as attacks.
+
+| Day | Class | Checked | Fits label | What the packets show |
+| :--- | :--- | ---: | ---: | :--- |
+| Tuesday | BRUTE_FORCE | 20 | 20 | FTP to .50:21, repeated `USER iscxtap` / `PASS` guesses, and each guess's connection setup and teardown |
+| Wednesday | SLOW_HTTP | 20 | 20 | Slowloris at 09:48 local: SYNs, 231-byte unfinished requests, 8-byte keep-alive headers to .50:80 |
+| Wednesday | VOLUMETRIC_DOS | 20 | 20 | Hulk at 10:43 local: `GET /?<random>` requests, RSTs |
+| Friday | PORTSCAN | 20 | 20 | SYN scan from 172.16.0.1, `Win=1024`, a different destination port each packet |
+| Friday | VOLUMETRIC_DOS | 20 | 20 | LOIC DDoS at 15:56 local: `GET / HTTP/1.0` to .50:80, Windows-style SYNs |
+
+100 of 100 hand-checked attack packets fit their label. With 20 per class, this rules out gross labelling errors (for example a wrong time zone or swapped directions), not error rates of a few percent.
 
 ## 5. Distributed Slowloris traces (Zenodo 8316038)
 
