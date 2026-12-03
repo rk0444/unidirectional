@@ -11,6 +11,8 @@ venv/
 data/**
 !data/**/
 !data/**/.gitkeep
+# split plans: small, and they define the experiment
+!data/splits/*.json
 models/*
 !models/.gitkeep
 *.pcap

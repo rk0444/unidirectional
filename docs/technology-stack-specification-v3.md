@@ -15,7 +15,7 @@
 | :--- | :--- | :--- |
 | **Capture & parsing** | libpcap via `pcapy-ng`, `dpkt`, `tcpdump`/`tshark` (inspection only), `tcpreplay` | Live capture from a passive TAP/SPAN interface or PCAP reading; header-only parsing |
 | **Window features** | Python 3.11 standard library (`collections`, `math`), NumPy | Per-destination 1 s windows, 31 features, amortised O(1) per packet |
-| **Data preparation** | Pandas, NumPy, `imbalanced-learn` | Window datasets, label join, temporal splits, SMOTE inside training folds |
+| **Data preparation** | Pandas, NumPy, `pyarrow`, `imbalanced-learn` | Window datasets, label join, temporal splits, SMOTE inside training folds |
 | **Machine learning** | scikit-learn, XGBoost, custom FRE (NumPy + scikit-learn k-means), PyTorch CPU (MLP baseline only), joblib | RFE, DT/RF/XGBoost, FRE hybrid, MLP baseline, model files |
 | **Dashboard** | FastAPI, Uvicorn, WebSockets, vanilla ES6 JavaScript, Chart.js, Tailwind CSS (pre-built) | Alert and telemetry streaming, charts |
 | **Edge environment** | Docker (cgroup limits), optional 1 vCPU / 512 MB VM, optional Raspberry Pi 4, `psutil`, `resource` | Resource-capped execution and measurement |
@@ -49,6 +49,7 @@
 ## 4. Data Preparation & Maths
 
 - **NumPy / Pandas**: building window datasets, the packet-to-flow label join, and temporal splits.
+- **pyarrow**: the Parquet engine Pandas uses for the window datasets (`data/windows/*.parquet`). Dev image only; the runtime never reads Parquet.
 - **imbalanced-learn**: SMOTE, applied only inside training folds, as an alternative to class weights. Both options are compared.
 - **SciPy**: optional. Euclidean distances are computed directly in NumPy (`np.linalg.norm`), so SciPy is not a runtime dependency.
 

@@ -40,3 +40,8 @@ class Episodes:
         """The schedule row of the episode covering ts, or None."""
         i = bisect.bisect_right(self.starts, ts) - 1
         return self.rows[i][2] if i >= 0 and ts <= self.rows[i][1] else None
+
+    def overlap(self, t0, t1):
+        """The schedule row of the episode overlapping [t0, t1), or None (episodes never overlap)."""
+        i = bisect.bisect_left(self.starts, t1) - 1          # last episode starting before t1
+        return self.rows[i][2] if i >= 0 and self.rows[i][1] >= t0 else None

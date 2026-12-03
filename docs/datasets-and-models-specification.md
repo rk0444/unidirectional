@@ -58,7 +58,7 @@ The exact feature count of the release (reported as 82–84 depending on whether
 - **Description (*as reported* in the source publication; cite it)**: multi-source Slowloris traces produced with `slowhttptest`. They cover an emulated network (Netkit: 4 attacker VMs, 3 legitimate clients, 1 web server), a LAN testbed and two metropolitan-area testbeds (MAN-IF, MAN-Pal). The four traces are published on Zenodo; reported sizes are about 40.6 MB (emulated), 1.0 GB (LAN), 165.5 MB (MAN-IF) and 23.6 MB (MAN-Pal).
 - **Use**:
   - PCAPs go through the window extractor, with the web server as the protected destination.
-  - Each trace is split by time (70 / 10 / 20).
+  - Each trace is split by time (70 / 10 / 20), with a 10 s purge gap because the traces are only 8.5–13 minutes long (Methodology §7.2).
   - **Cross-environment test**: **MAN-IF** (`man_if.pcap`, HTTP on port 8080) is held out completely and used only for testing. It was changed from MAN-Pal after the Week-1 check: the downloaded MAN-Pal trace is 710.5 MB of HTTPS (port 443), not 23.6 MB, and it is the only TLS trace. It stays in training so the model sees encrypted Slowloris. Then a held-out miss means the model failed to generalise to a new network, not to a new protocol. MAN-Pal test-split results are still reported per source (see `reports/dataset-verification.md`).
 - **Signature expected at the victim**:
   - one destination port (80);

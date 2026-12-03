@@ -1,0 +1,58 @@
+"""Temporal splits: 70/10/20 by time, attack periods cut on their own, purge gaps, hold-outs."""
+import pandas as pd
+
+from src.datasets.splits import assign, plan, roq_holdout
+
+PURGE = 60
+
+
+def frame(n, attack=()):
+    return pd.DataFrame({"window_start": range(n),
+                         "label": ["PORTSCAN" if t in attack else "BENIGN" for t in range(n)]})
+
+
+def test_plain_cut_and_purge():
+    df = frame(10_000)
+    p = plan(df)
+    assert [s for *_, s in p["intervals"]] == ["train", "val", "test"]
+    assert p["purge"] == [[7000.0, 7000.0 + PURGE], [8000.0, 8000.0 + PURGE]]
+    s = pd.Series(assign(df, p))
+    assert s.value_counts().to_dict() == {"train": 7000, "test": 2000 - PURGE, "val": 1000 - PURGE, "purge": 2 * PURGE}
+    assert (s[7000:7060] == "purge").all() and s[7060] == "val"
+
+
+def test_attack_period_reaches_every_split():
+    df = frame(10_000, attack=range(1000, 2000))          # attack entirely in the day's train part
+    s = pd.Series(assign(df, plan(df)))
+    att = s[df["label"] == "PORTSCAN"]
+    assert set(att) == {"train", "val", "test", "purge"}
+    assert att.value_counts()["test"] == 200 - PURGE      # last 20% of the period, after its purge gap
+    assert s[2000] == "purge" and s[2060] == "train"      # back to the day's split, purged on the change
+
+
+def test_short_attack_and_holdout():
+    df = frame(10_000, attack=range(1000, 1100))          # < 10 min: follows the day's split
+    p = plan(df, holdout=[(5000, 5100)])
+    s = pd.Series(assign(df, p))
+    assert set(s[1000:1100]) == {"train"}
+    assert set(s[5000:5100]) == {"holdout"} and s[5100] == "train"
+
+
+def test_adjacent_classes_split_separately():
+    df = frame(20_000, attack=range(1000, 4000))          # PORTSCAN period ...
+    df.loc[4300:6299, "label"] = "VOLUMETRIC_DOS"         # ... then another class 5 min later
+    s = pd.Series(assign(df, plan(df)))
+    for cls in ("PORTSCAN", "VOLUMETRIC_DOS"):
+        assert {"train", "val", "test"} <= set(s[df["label"] == cls])
+
+
+def test_short_trace_params():
+    df = frame(600, attack=range(100, 400))               # 5 min attack in a 10 min trace
+    s = pd.Series(assign(df, plan(df, purge_s=10, min_period=60)))
+    assert {"train", "val", "test"} <= set(s[df["label"] == "PORTSCAN"])
+
+
+def test_roq_holdout_spans_episode_plus_ctx():
+    df = pd.DataFrame({"window_start": [10, 11, 12, 30, 31], "episode": [1, 1, 1, 2, 2],
+                       "T": [4.0, 4.0, 4.0, 1.0, 1.0], "ON": [0.1, 0.1, 0.1, 0.1, 0.1]})
+    assert roq_holdout(df) == [(10, 18)]
