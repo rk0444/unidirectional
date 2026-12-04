@@ -24,12 +24,18 @@ NIC offloads (TSO/GSO/GRO/LRO) are off on every interface, so the capture shows 
 
 ## Run (from `testbed/`)
 ```
-docker compose down -t 2                         # stop the old run
-# move or delete the old data/raw/roq/schedule.csv, bursts_*.csv and roq_*.pcap first:
+docker compose down -v -t 2                      # stop the old run, empty the capture volume
+# move the old data/raw/roq/schedule.csv, bursts_*.csv, roq_*.pcap and edge_*.pcap away first:
 # attackers read the schedule once, when they start
-docker compose up -d --build                     # starts a new capture file
+docker compose up -d --build                     # starts new capture files
 docker compose exec attacker1 /tb/make_schedule.sh
+# after the run and a ~20 min benign tail:
+docker compose stop -t 10 capture capture_edge
+docker compose logs capture capture_edge | grep packets      # "0 packets dropped by kernel"
+docker run --rm -v testbed_pcap:/pcap -v <repo>/data/raw/roq:/out roq-testbed sh -c 'cp /pcap/*.pcap /out/'
+docker compose down -t 2
 ```
+The sensors write to the Docker volume `pcap` on the Linux side, not to the Windows-mounted folder. In run 3, writing 1.2 GB straight to the mounted folder made the edge sensor lose 21–25% of its packets. Run 4 reported 0 kernel drops, and a packet-by-packet check found every victim TCP packet of the data range in the edge view (the only 331 missing arrived in the 0.4 s before the edge sensor started).
 `make_schedule.sh` plans the whole run in absolute epoch seconds and writes `data/raw/roq/schedule.csv`:
 - a 300 s benign baseline;
 - then 10 rounds. Each round runs all nine (T, ON) pairs, with T ∈ {1, 2, 4} s and ON ∈ {0.1, 0.3, 0.5} s, in shuffled order;

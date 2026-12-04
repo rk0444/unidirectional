@@ -43,7 +43,7 @@ services:
     sysctls: {}
     depends_on: [victim]
     command: /tb/capture.sh
-    volumes: ["../data/raw/roq:/captures"]
+    volumes: ["pcap:/pcap"]
 
   capture_edge:
     <<: *node
@@ -51,7 +51,7 @@ services:
     sysctls: {}
     depends_on: [router]
     command: ["/tb/capture.sh", "edge", "ip and dst host 10.10.0.10"]
-    volumes: ["../data/raw/roq:/captures"]
+    volumes: ["pcap:/pcap"]
 
   client1: &client
     <<: *node
@@ -87,3 +87,6 @@ networks:
   testbed:
     internal: true
     ipam: {config: [{subnet: 10.10.0.0/24}]}
+
+volumes:
+  pcap: {}                                   # Linux-side capture store; copy out after the run

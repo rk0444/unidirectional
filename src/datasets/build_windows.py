@@ -107,7 +107,7 @@ def build_slowloris(name):
 # RoQ sensor views (reports/eda.md §3): roq = the victim's link, behind the bottleneck;
 # roqedge = the router's link, in front of it. Same episodes, same labels.
 ROQ_VIEWS = {"roq": "roq_*.pcap", "roqedge": "edge_*.pcap"}
-ROQ_RUN = "run3"
+ROQ_RUN = "run4"
 
 
 def build_roq(view="roq"):
