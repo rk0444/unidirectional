@@ -43,7 +43,7 @@ Benign FPR on each source's own benign test windows:
 | edge | RF | 0.1% | 0.0% | 4.2% |
 | edge | XGB | 0.1% | 0.5% | 14.7% |
 
-The pooled FPR hides the RoQ testbed, because 98% of the benign test windows are CIC. XGBoost's high `ROQ` recall in the victim view is not detection: it calls most of that testbed's traffic `ROQ`. This is the dataset-identity problem from `reports/eda.md` §2.
+The pooled FPR hides the RoQ testbed, because 98% of the benign test windows are CIC. XGBoost's high `ROQ` recall in the victim view is not detection: it calls most of that testbed's traffic `ROQ`. The class weights are part of the cause (see the last section); the rest is not established. Two candidates are the quiet seconds inside episodes, which are labelled `ROQ` but look benign, and the ease of recognising the testbed itself (`reports/eda.md` §2).
 
 ## Hold-outs
 
@@ -56,7 +56,19 @@ The pooled FPR hides the RoQ testbed, because 98% of the benign test windows are
 | edge | RF | 0.49 | 24% | 0.83 | 3% |
 | edge | XGB | 0.70 | 46% | 1.00 | 23% |
 
-Only RF keeps a low false-positive rate in the unseen Slowloris environment. The held-out RoQ configuration is hard for every model. Its benign FPR rests on 50 windows, so it is rough.
+Only RF keeps a low false-positive rate in the unseen Slowloris environment. The held-out RoQ configuration is hard for every model. **Its benign FPR does not describe normal traffic:** all 50 windows are the 5 s after an episode's last burst, when the pulses are still in the `ctx5_*` features.
+
+## Checks (2026-12-04)
+- **Seeds:** the tables use seed 0. Over seeds 0, 1 and 2, macro-F1 moves by at most 0.01:
+
+  | RoQ view | DT | RF | XGB |
+  | :--- | :---: | :---: | :---: |
+  | victim | 0.758–0.760 | 0.770–0.776 | 0.732–0.740 |
+  | edge | 0.792–0.801 | 0.791–0.794 | 0.793–0.794 |
+
+  In the edge view the three models are therefore tied on macro-F1. Each does better there than in the victim view on every seed.
+- **Leakage:** no window is in both train and test, and no feature is NaN or infinite.
+- **RoQ benign test windows:** 1,200 of the 1,555 come from the benign tail after the last episode; the rest lie between episodes. In the edge view the false alarms are higher between episodes (11–25%) than in the tail (1–12%), which fits pulses lingering in `ctx5_*`. In the victim view the two are about the same.
 
 ## Where the errors come from
 From the RF (victim view) confusions on test:
