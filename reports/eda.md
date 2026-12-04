@@ -1,6 +1,6 @@
 # EDA of the window datasets (task 2.5)
 
-Run on 2026-12-04 with `python -m src.datasets.eda`, which prints every table below and writes the figures `reports/eda/dist_<source>.png`.
+Run on 2026-12-04, and again after the split fix of task 2.7, with `python -m src.datasets.eda`, which prints every table below and writes the figures `reports/eda/dist_<source>.png`.
 
 The plan lists an "EDA notebook"; this is a script instead, because Jupyter is not in the tech stack and a script reruns in one command.
 
@@ -17,19 +17,19 @@ The plan lists an "EDA notebook"; this is a script instead, because Jupyter is n
 
 | Class | Source | Feature | Expected | Attack median | Benign median | AUC | Verdict |
 | :--- | :--- | :--- | :---: | ---: | ---: | ---: | :--- |
-| SLOW_HTTP | cic | `pkt_count` | lower | 26 | 10 | 0.38 | rejected |
+| SLOW_HTTP | cic | `pkt_count` | lower | 22 | 10 | 0.43 | rejected |
 | SLOW_HTTP | slowloris | `pkt_count` | lower | 825 | 75 | 0.02 | rejected |
 | SLOW_HTTP | cic | `distinct_dst_ports` | 1 port | 1 | 1 | 0.69 | weak |
 | SLOW_HTTP | slowloris | `distinct_dst_ports` | 1 port | 1 | 1 | 0.31 | rejected |
-| SLOW_HTTP | cic | `distinct_src_ports` | higher | 18 | 2 | 0.98 | confirmed |
+| SLOW_HTTP | cic | `distinct_src_ports` | higher | 16 | 2 | 0.95 | confirmed |
 | SLOW_HTTP | slowloris | `distinct_src_ports` | higher | 487 | 11 | 1.00 | confirmed |
-| SLOW_HTTP | cic | `h_5tuple_norm` | higher | 0.86 | 0.14 | 0.97 | confirmed |
+| SLOW_HTTP | cic | `h_5tuple_norm` | higher | 0.88 | 0.14 | 0.95 | confirmed |
 | SLOW_HTTP | slowloris | `h_5tuple_norm` | higher | 0.89 | 0.46 | 0.99 | confirmed |
-| SLOW_HTTP | cic | `small_psh_ratio` | higher | 0.00 | 0.43 | 0.19 | rejected (reversed) |
+| SLOW_HTTP | cic | `small_psh_ratio` | higher | 0.00 | 0.43 | 0.18 | rejected (reversed) |
 | SLOW_HTTP | slowloris | `small_psh_ratio` | higher | 0.03 | 0.00 | 0.77 | confirmed |
-| SLOW_HTTP | cic | `len_var` | lower | 12,021 | 11,443 | 0.48 | rejected |
+| SLOW_HTTP | cic | `len_var` | lower | 12,197 | 11,476 | 0.46 | rejected |
 | SLOW_HTTP | slowloris | `len_var` | lower | 14,506 | 671 | 0.11 | rejected (reversed) |
-| SLOW_HTTP | cic | `iat_std / iat_mean` | lower | 1.44 | 1.97 | 0.61 | weak |
+| SLOW_HTTP | cic | `iat_std / iat_mean` | lower | 1.29 | 1.97 | 0.66 | weak |
 | SLOW_HTTP | slowloris | `iat_std / iat_mean` | lower | 1.77 | 0.43 | 0.07 | rejected (reversed) |
 | ROQ | roq (victim) | `subbin_cv` | higher | 0.22 | 0.18 | 0.60 | weak |
 | ROQ | roqedge | `subbin_cv` | higher | 0.89 | 0.46 | 0.76 | confirmed |
@@ -41,16 +41,16 @@ The plan lists an "EDA notebook"; this is a script instead, because Jupyter is n
 | ROQ | roqedge | `ctx5_peak_ratio` | higher | 4.20 | 4.56 | 0.43 | rejected |
 | ROQ | roq (victim) | `len_var` | higher | 129,627 | 232,180 | 0.38 | rejected (reversed) |
 | ROQ | roqedge | `len_var` | higher | 98,020 | 415,432 | 0.28 | rejected (reversed) |
-| VOLUMETRIC_DOS | cic | `pkt_count` | higher | 662 | 10 | 0.88 | confirmed |
+| VOLUMETRIC_DOS | cic | `pkt_count` | higher | 457 | 10 | 0.89 | confirmed |
 | VOLUMETRIC_DOS | cic | `syn_only_ratio` | higher | 0.14 | 0.00 | 0.88 | confirmed |
-| VOLUMETRIC_DOS | cic | `distinct_src_ips` | higher | 1 | 1 | 0.47 | rejected |
-| PORTSCAN | cic | `distinct_dst_ports` | higher | 3 | 1 | 0.72 | confirmed |
-| PORTSCAN | cic | `h_dstport_norm` | higher | 0.63 | 0.00 | 0.75 | confirmed |
-| PORTSCAN | cic | `syn_only_ratio` | higher | 0.99 | 0.00 | 0.98 | confirmed |
-| PORTSCAN | cic | `bin_small / pkt_count` | higher | 1.00 | 0.43 | 0.90 | confirmed |
+| VOLUMETRIC_DOS | cic | `distinct_src_ips` | higher | 1 | 1 | 0.46 | rejected |
+| PORTSCAN | cic | `distinct_dst_ports` | higher | 997 | 1 | 0.78 | confirmed |
+| PORTSCAN | cic | `h_dstport_norm` | higher | 1.00 | 0.00 | 0.80 | confirmed |
+| PORTSCAN | cic | `syn_only_ratio` | higher | 0.99 | 0.00 | 0.97 | confirmed |
+| PORTSCAN | cic | `bin_small / pkt_count` | higher | 1.00 | 0.43 | 0.89 | confirmed |
 | BRUTE_FORCE | cic | `distinct_dst_ports` | 1 port | 1 | 1 | 0.65 | weak |
-| BRUTE_FORCE | cic | `distinct_src_ports` | higher | 6 | 2 | 0.89 | confirmed |
-| BRUTE_FORCE | cic | `len_var` | lower | 576 | 11,443 | 0.54 | rejected |
+| BRUTE_FORCE | cic | `distinct_src_ports` | higher | 6 | 2 | 0.88 | confirmed |
+| BRUTE_FORCE | cic | `len_var` | lower | 576 | 11,476 | 0.55 | rejected |
 
 **What this says:**
 - **Port scan, volumetric DoS and brute force** behave as expected on their main features.
@@ -64,13 +64,13 @@ The plan lists an "EDA notebook"; this is a script instead, because Jupyter is n
 - **RoQ's pulse signature is confirmed in front of the bottleneck and mostly absent behind it** (§3). `subbin_cv` and `ctx5_subbin_cv` carry it; `subbin_peak_ratio` is weak overall and `ctx5_peak_ratio` is rejected, because the iperf3 background is itself bursty at the edge (benign median 4.6). The "mixed sizes" part is rejected: the bursts are one packet size, while the iperf3 background mixes full-size data with small ACK-sized packets.
 
 **Best single features per class** (AUC, either direction; exploratory):
-- BRUTE_FORCE: `ctx5_subbin_cv` lower 0.94, `distinct_src_ports` 0.89, `ctx5_peak_ratio` lower 0.88, `iat_mean_ms` 0.88
-- PORTSCAN: `syn_only_ratio` 0.98, `bin_medium` lower 0.86, `small_psh_ratio` lower 0.85, `len_mean` lower 0.85
+- BRUTE_FORCE: `ctx5_subbin_cv` lower 0.94, `distinct_src_ports` 0.88, `ctx5_peak_ratio` lower 0.88, `iat_mean_ms` 0.88
+- PORTSCAN: `syn_only_ratio` 0.97, `cnt_syn` 0.86, `len_mean` lower 0.86, `cnt_rst` 0.86
 - ROQ (victim): `distinct_src_ips` 0.82, `distinct_src_ports` 0.82, `distinct_5tuples` 0.82, `h_5tuple_norm` 0.82
 - ROQ (edge): `ctx5_subbin_cv` 0.86, `bin_large` 0.84, `byte_count` 0.83, `distinct_src_ips` 0.82
-- SLOW_HTTP (cic): `distinct_src_ports` 0.98, `h_5tuple_norm` 0.97, `subbin_active_frac` 0.96, `ctx5_subbin_cv` lower 0.96
+- SLOW_HTTP (cic): `h_5tuple_norm` 0.95, `distinct_src_ports` 0.95, `ctx5_subbin_cv` lower 0.94, `iat_mean_ms` 0.93
 - SLOW_HTTP (slowloris): `distinct_src_ports` 1.00, `distinct_5tuples` 1.00, `h_5tuple_norm` 0.99, `pkt_count` 0.98
-- VOLUMETRIC_DOS: `distinct_src_ports` 0.95, `h_5tuple_norm` 0.94, `distinct_5tuples` 0.94, `cnt_syn` 0.91
+- VOLUMETRIC_DOS: `distinct_src_ports` 0.96, `distinct_5tuples` 0.95, `h_5tuple_norm` 0.95, `bin_small` 0.92
 
 ## 2. Dataset-identity check (Methodology §7.4)
 A random forest (200 trees, balanced class weights) predicts the source of `BENIGN` windows from the 31 features.
@@ -79,9 +79,9 @@ A random forest (200 trees, balanced class weights) predicts the source of `BENI
 
 | Source | Test windows | Recall | Precision |
 | :--- | ---: | ---: | ---: |
-| cic | 109,442 | 1.000 | 0.997 |
+| cic | 108,158 | 1.000 | 0.997 |
 | roq | 1,605 | 0.999 | 1.000 |
-| slowloris | 848 | 0.631 | 0.947 |
+| slowloris | 848 | 0.645 | 0.951 |
 
 Macro-F1 is 0.92. **The source is almost perfectly identifiable for CIC and RoQ benign traffic.**
 - This is a threat to validity, to be stated in the report. A model can tell RoQ windows from CIC windows by their background alone: a saturated 10 Mbit/s link of iperf traffic against an office LAN.

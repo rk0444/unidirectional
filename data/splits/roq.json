@@ -6,6 +6,7 @@
  ],
  "purge_s": 60,
  "min_period_s": 600,
+ "end_quantile": 1,
  "merge_gap_s": 600,
  "parts": {
   "run4": {

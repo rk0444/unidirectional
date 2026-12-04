@@ -1,7 +1,7 @@
 """Temporal splits: 70/10/20 by time, attack periods cut on their own, purge gaps, hold-outs."""
 import pandas as pd
 
-from src.datasets.splits import assign, plan, roq_holdout
+from src.datasets.splits import assign, attack_periods, plan, roq_holdout
 
 PURGE = 60
 
@@ -63,3 +63,17 @@ def test_roq_holdout_spans_episode_plus_ctx():
     df = pd.DataFrame({"window_start": [10, 11, 12, 30, 31], "episode": [1, 1, 1, 2, 2],
                        "T": [4.0, 4.0, 4.0, 1.0, 1.0], "ON": [0.1, 0.1, 0.1, 0.1, 0.1]})
     assert roq_holdout(df) == [(10, 18)]
+
+
+def test_attack_period_ends_where_a_new_tool_starts():
+    hulk_end, goldeneye = 1499263620, 1499263800        # 3 min apart, same class
+    t = list(range(hulk_end - 700, hulk_end)) + list(range(goldeneye, goldeneye + 540))
+    df = pd.DataFrame({"window_start": [float(x) for x in t], "label": "VOLUMETRIC_DOS"})
+    assert [(a, b) for a, b in attack_periods(df, 300)] == [(hulk_end - 700, hulk_end), (goldeneye, goldeneye + 540)]
+
+
+def test_stray_tail_windows_do_not_stretch_the_period():
+    t = list(range(1000, 2000)) + list(range(2300, 2310))       # attack, then a few stray windows
+    df = pd.DataFrame({"window_start": [float(x) for x in t], "label": "VOLUMETRIC_DOS"})
+    (a, b), = attack_periods(df, 300, 0.95)
+    assert a == 1000 and 1900 < b < 2000

@@ -1,0 +1,100 @@
+split           purge    test    train     val      All
+y_label                                                
+BENIGN          29952  266219   980620  118884  1395675
+BRUTE_FORCE       372    1211     4693     686     6962
+PORTSCAN        22033    9127   119870    9076   160106
+SLOW_HTTP        1735    1374     7309     122    10540
+VOLUMETRIC_DOS  33853   39057   177299   11227   261436
+All             87945  316988  1289791  139995  1834719
+share of flows whose forward direction reaches the LAN: {'BENIGN': 0.634, 'BRUTE_FORCE': 1.0, 'PORTSCAN': 1.0, 'SLOW_HTTP': 1.0, 'VOLUMETRIC_DOS': 1.0}
+RF  all      75 features: macro-F1 0.9849, benign FPR 0.0001, accuracy 0.9992, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.997, 'BRUTE_FORCE': 0.994} (134 s)
+                precision  recall     f1       n
+BENIGN              0.999   1.000  1.000  266219
+VOLUMETRIC_DOS      1.000   0.999  1.000   39057
+SLOW_HTTP           0.975   0.889  0.930    1374
+PORTSCAN            0.999   0.997  0.998    9127
+BRUTE_FORCE         1.000   0.994  0.997    1211
+RF  all      75 features: macro-F1 0.9853, benign FPR 0.0001, accuracy 0.9992, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.997, 'BRUTE_FORCE': 0.994} (134 s)
+RF  all      75 features: macro-F1 0.9852, benign FPR 0.0001, accuracy 0.9992, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.997, 'BRUTE_FORCE': 0.994} (134 s)
+=> RF all: mean macro-F1 0.9852, range 0.9849-0.9853
+RF  fwd      17 features: macro-F1 0.9635, benign FPR 0.0012, accuracy 0.9982, recall {'BENIGN': 0.999, 'VOLUMETRIC_DOS': 0.998, 'SLOW_HTTP': 0.886, 'PORTSCAN': 0.998, 'BRUTE_FORCE': 0.993} (82 s)
+                precision  recall     f1       n
+BENIGN              1.000   0.999  0.999  266219
+VOLUMETRIC_DOS      0.999   0.998  0.999   39057
+SLOW_HTTP           0.960   0.886  0.921    1374
+PORTSCAN            0.982   0.998  0.990    9127
+BRUTE_FORCE         0.837   0.993  0.909    1211
+RF  fwd      17 features: macro-F1 0.9638, benign FPR 0.0012, accuracy 0.9982, recall {'BENIGN': 0.999, 'VOLUMETRIC_DOS': 0.998, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.997, 'BRUTE_FORCE': 0.993} (81 s)
+RF  fwd      17 features: macro-F1 0.9636, benign FPR 0.0012, accuracy 0.9982, recall {'BENIGN': 0.999, 'VOLUMETRIC_DOS': 0.998, 'SLOW_HTTP': 0.887, 'PORTSCAN': 0.998, 'BRUTE_FORCE': 0.993} (80 s)
+=> RF fwd: mean macro-F1 0.9637, range 0.9635-0.9638
+RF  fwd_any  23 features: macro-F1 0.9655, benign FPR 0.0006, accuracy 0.9987, recall {'BENIGN': 0.999, 'VOLUMETRIC_DOS': 0.998, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.997, 'BRUTE_FORCE': 0.994} (77 s)
+                precision  recall     f1       n
+BENIGN              1.000   0.999  1.000  266219
+VOLUMETRIC_DOS      0.999   0.998  0.999   39057
+SLOW_HTTP           0.957   0.889  0.922    1374
+PORTSCAN            0.999   0.997  0.998    9127
+BRUTE_FORCE         0.837   0.994  0.909    1211
+=> RF fwd_any: mean macro-F1 0.9655, range 0.9655-0.9655
+RF  inbound  17 features: macro-F1 0.9756, benign FPR 0.0000, accuracy 0.9993, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.998, 'BRUTE_FORCE': 0.995} (77 s)
+                precision  recall     f1       n
+BENIGN              1.000   1.000  1.000  266219
+VOLUMETRIC_DOS      1.000   0.999  0.999   39057
+SLOW_HTTP           1.000   0.889  0.941    1374
+PORTSCAN            1.000   0.998  0.999    9127
+BRUTE_FORCE         0.888   0.995  0.938    1211
+RF  inbound  17 features: macro-F1 0.9755, benign FPR 0.0000, accuracy 0.9993, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.888, 'PORTSCAN': 0.998, 'BRUTE_FORCE': 0.995} (77 s)
+RF  inbound  17 features: macro-F1 0.9756, benign FPR 0.0000, accuracy 0.9993, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.998, 'BRUTE_FORCE': 0.995} (77 s)
+=> RF inbound: mean macro-F1 0.9755, range 0.9755-0.9756
+XGB all      75 features: macro-F1 0.9843, benign FPR 0.0002, accuracy 0.9992, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.997, 'BRUTE_FORCE': 0.994} (85 s)
+                precision  recall     f1       n
+BENIGN              0.999   1.000  1.000  266219
+VOLUMETRIC_DOS      1.000   0.999  1.000   39057
+SLOW_HTTP           0.968   0.889  0.927    1374
+PORTSCAN            0.999   0.997  0.998    9127
+BRUTE_FORCE         1.000   0.994  0.997    1211
+XGB all      75 features: macro-F1 0.9840, benign FPR 0.0002, accuracy 0.9992, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.997, 'BRUTE_FORCE': 0.994} (86 s)
+XGB all      75 features: macro-F1 0.9843, benign FPR 0.0002, accuracy 0.9992, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.997, 'BRUTE_FORCE': 0.994} (84 s)
+=> XGB all: mean macro-F1 0.9842, range 0.9840-0.9843
+XGB fwd      17 features: macro-F1 0.9614, benign FPR 0.0014, accuracy 0.9981, recall {'BENIGN': 0.999, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.997, 'BRUTE_FORCE': 0.994} (46 s)
+                precision  recall     f1       n
+BENIGN              1.000   0.999  0.999  266219
+VOLUMETRIC_DOS      0.998   0.999  0.999   39057
+SLOW_HTTP           0.934   0.889  0.911    1374
+PORTSCAN            0.982   0.997  0.990    9127
+BRUTE_FORCE         0.837   0.994  0.909    1211
+XGB fwd      17 features: macro-F1 0.9615, benign FPR 0.0014, accuracy 0.9981, recall {'BENIGN': 0.999, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.997, 'BRUTE_FORCE': 0.995} (46 s)
+XGB fwd      17 features: macro-F1 0.9615, benign FPR 0.0015, accuracy 0.9981, recall {'BENIGN': 0.999, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.997, 'BRUTE_FORCE': 0.995} (46 s)
+=> XGB fwd: mean macro-F1 0.9615, range 0.9614-0.9615
+XGB fwd_any  23 features: macro-F1 0.9635, benign FPR 0.0007, accuracy 0.9987, recall {'BENIGN': 0.999, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.997, 'BRUTE_FORCE': 0.994} (52 s)
+                precision  recall     f1       n
+BENIGN              1.000   0.999  1.000  266219
+VOLUMETRIC_DOS      0.999   0.999  0.999   39057
+SLOW_HTTP           0.936   0.889  0.912    1374
+PORTSCAN            0.999   0.997  0.998    9127
+BRUTE_FORCE         0.837   0.994  0.909    1211
+=> XGB fwd_any: mean macro-F1 0.9635, range 0.9635-0.9635
+XGB inbound  17 features: macro-F1 0.9751, benign FPR 0.0000, accuracy 0.9993, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 1.0, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.994, 'BRUTE_FORCE': 1.0} (45 s)
+                precision  recall     f1       n
+BENIGN              1.000   1.000  1.000  266219
+VOLUMETRIC_DOS      1.000   1.000  1.000   39057
+SLOW_HTTP           0.993   0.889  0.938    1374
+PORTSCAN            1.000   0.994  0.997    9127
+BRUTE_FORCE         0.888   1.000  0.941    1211
+XGB inbound  17 features: macro-F1 0.9745, benign FPR 0.0000, accuracy 0.9993, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 1.0, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.994, 'BRUTE_FORCE': 0.995} (46 s)
+XGB inbound  17 features: macro-F1 0.9743, benign FPR 0.0000, accuracy 0.9993, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 1.0, 'SLOW_HTTP': 0.889, 'PORTSCAN': 0.994, 'BRUTE_FORCE': 0.995} (47 s)
+=> XGB inbound: mean macro-F1 0.9746, range 0.9743-0.9751
+
+RFE, best 20: bwd_flag_psh, bwd_non_empty_pkt_cnt, bwd_pkt_len_max, bwd_pkt_len_mean, bwd_pkt_len_std, bwd_pkt_len_tot, bwd_pkt_per_s, bwd_subflow_bytes_mean, down_up_ratio, flag_psh, flow_duration, fwd_flag_psh, fwd_iat_max, fwd_iat_mean, fwd_iat_tot, iat_max, iat_mean, pkt_len_mean, pkt_len_std, pkt_len_var
+RF  rfe      20 features: macro-F1 0.9823, benign FPR 0.0003, accuracy 0.9991, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.881, 'PORTSCAN': 0.997, 'BRUTE_FORCE': 0.993} (129 s)
+RF  rfe      30 features: macro-F1 0.9828, benign FPR 0.0002, accuracy 0.9991, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.884, 'PORTSCAN': 0.997, 'BRUTE_FORCE': 0.993} (123 s)
+RF  rfe      40 features: macro-F1 0.9830, benign FPR 0.0002, accuracy 0.9991, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.886, 'PORTSCAN': 0.997, 'BRUTE_FORCE': 0.993} (135 s)
+RF  rfe      50 features: macro-F1 0.9833, benign FPR 0.0002, accuracy 0.9992, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.888, 'PORTSCAN': 0.997, 'BRUTE_FORCE': 0.994} (144 s)
+
+# Seed 0 again, with macro-F1 on the flows that have at least one inbound packet
+test flows with no inbound packet: {'BENIGN': 1151, 'SLOW_HTTP': 150} of {'BENIGN': 266219, 'VOLUMETRIC_DOS': 39057, 'PORTSCAN': 9127, 'SLOW_HTTP': 1374, 'BRUTE_FORCE': 1211}
+RF  all      75 features: macro-F1 0.9849 (seen inbound 0.9986), benign FPR 0.0001, accuracy 0.9992, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.889, 'PORTS
+RF  fwd      17 features: macro-F1 0.9635 (seen inbound 0.9897), benign FPR 0.0012, accuracy 0.9982, recall {'BENIGN': 0.999, 'VOLUMETRIC_DOS': 0.998, 'SLOW_HTTP': 0.886, 'POR
+RF  inbound  17 features: macro-F1 0.9756 (seen inbound 0.9989), benign FPR 0.0000, accuracy 0.9993, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.889, 'PORTS
+XGB all      75 features: macro-F1 0.9843 (seen inbound 0.9983), benign FPR 0.0002, accuracy 0.9992, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.889, 'PORTS
+XGB fwd      17 features: macro-F1 0.9614 (seen inbound 0.9890), benign FPR 0.0014, accuracy 0.9981, recall {'BENIGN': 0.999, 'VOLUMETRIC_DOS': 0.999, 'SLOW_HTTP': 0.889, 'POR
+XGB inbound  17 features: macro-F1 0.9751 (seen inbound 0.9984), benign FPR 0.0000, accuracy 0.9993, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 1.0, 'SLOW_HTTP': 0.889, 'PORTSCA

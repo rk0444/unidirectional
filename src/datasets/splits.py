@@ -2,9 +2,11 @@
 
 Per capture day or trace:
 - the usable timeline (first to last non-EXCLUDE window) is cut 70 / 10 / 20 (train / val / test);
-- every attack period (windows of one attack class merged across gaps < 10 min, at least
-  MIN_PERIOD long; overlapping periods of different classes are joined) is cut 70 / 10 / 20 on its
-  own timeline instead, so each attack class reaches all three splits;
+- every attack period (windows of one attack tool merged across gaps < 10 min, at least MIN_PERIOD
+  long; overlapping periods of different classes are joined) is cut 70 / 10 / 20 on its own timeline
+  instead, so each attack tool is in train and test. Tools of one class can run minutes apart (Hulk and
+  GoldenEye: 3 min), so a period also ends where the labelling rules start a new tool, and at the 95th
+  percentile of its windows, because stray packets stretch it for minutes after the attack (CIC only);
 - windows in the PURGE s after every change of split are "purge" and never used. PURGE is 60 s
   (spec); the short Slowloris traces use 10 s and MIN_PERIOD 60 s (see PARAMS);
 - "holdout" windows (Slowloris MAN-IF; the RoQ hold-out configuration and the 5 s after each of
@@ -21,12 +23,15 @@ from bisect import bisect_right
 import numpy as np
 import pandas as pd
 
+from src.labels.flow_join import EXCLUDE, RULES
+
 WIN, SPLITS = "data/windows", "data/splits"
 FRAC, MERGE_GAP, CTX_S = (0.7, 0.1, 0.2), 600, 5
-# source -> (purge s, min attack period s). Slowloris traces last 8.5-13 min with 3.5-9 min attacks:
+# source -> (purge s, min attack period s, end quantile). Slowloris traces last 8.5-13 min with 3.5-9 min attacks:
 # a 60 s purge would leave them no val/test part. 10 s still exceeds the 5 s ctx5 history, the only
-# feature that reaches across windows.
-PARAMS = {"cic": (60, 600), "roq": (60, 600), "roqedge": (60, 600), "slowloris": (10, 60)}
+# feature that reaches across windows. CIC's 300 s lets the 9-minute GoldenEye attack form a period.
+PARAMS = {"cic": (60, 300, 0.95), "roq": (60, 600, 1), "roqedge": (60, 600, 1), "slowloris": (10, 60, 1)}
+TOOL_STARTS = sorted(r[1] / 1e6 for r in RULES if r[0] != EXCLUDE)     # epoch s, one per CIC attack tool
 NOT_ATTACK = {"BENIGN", "MIXED", "EXCLUDE"}
 SLOW_HOLDOUT = "man_if"                 # Datasets Spec §2.3
 ROQ_HOLDOUT = (4.0, 0.1)                # (T, ON), Datasets Spec §2.4
@@ -37,16 +42,16 @@ def cut(a, b):
     return [[a, l1, "train"], [l1, l2, "val"], [l2, b, "test"]]
 
 
-def attack_periods(df, min_period=600):
+def attack_periods(df, min_period=600, end_q=1):
     runs = []
     for cls in sorted(set(df["label"]) - NOT_ATTACK):        # per class: Hulk must not swallow Slowloris
-        out = []
-        for x in np.unique(df.loc[df["label"] == cls, "window_start"].to_numpy()):
-            if out and x - out[-1][1] < MERGE_GAP:
+        out, xs = [], np.unique(df.loc[df["label"] == cls, "window_start"].to_numpy())
+        for x in xs:
+            if out and x - out[-1][1] < MERGE_GAP and bisect_right(TOOL_STARTS, x) == bisect_right(TOOL_STARTS, out[-1][0]):
                 out[-1][1] = x + 1
             else:
                 out.append([x, x + 1])
-        runs += [p for p in out if p[1] - p[0] >= min_period]
+        runs += [[a, np.floor(np.quantile(xs[(xs >= a) & (xs < b)], end_q)) + 1] for a, b in out if b - a >= min_period]
     joined = []
     for a, b in sorted(runs):                                  # join overlaps across classes
         if joined and a < joined[-1][1]:
@@ -62,12 +67,12 @@ def overlay(iv, new):
     return sorted(out + new)
 
 
-def plan(df, holdout=(), purge_s=60, min_period=600):
+def plan(df, holdout=(), purge_s=60, min_period=600, end_q=1):
     use = df[df["label"] != "EXCLUDE"]                 # cut the usable timeline: Thursday afternoon is all EXCLUDE
     use = use if len(use) else df
     t0, t1 = float(use["window_start"].min()), float(use["window_start"].max()) + 1
     iv = cut(t0, t1)
-    for a, b in attack_periods(df, min_period):
+    for a, b in attack_periods(df, min_period, end_q):
         iv = overlay(iv, cut(float(a), float(b)))
     purge = [[x, x + purge_s] for (_, _, s0), (x, _, s1) in zip(iv, iv[1:]) if s0 != s1]
     return {"intervals": iv, "purge": purge, "holdout": [list(map(float, h)) for h in holdout]}
@@ -107,6 +112,7 @@ def make(source):
         plans[part] = plan(df, hold, *PARAMS[source])
     with open(os.path.join(SPLITS, f"{source}.json"), "w") as f:
         json.dump({"frac": FRAC, "purge_s": PARAMS[source][0], "min_period_s": PARAMS[source][1],
+                   "end_quantile": PARAMS[source][2],
                    "merge_gap_s": MERGE_GAP,
                    "parts": plans}, f, indent=1)
     return plans

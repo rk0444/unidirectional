@@ -38,21 +38,21 @@ def windows(view):
     return df
 
 
-def fit(model, tr):
-    w = compute_sample_weight("balanced", tr["y"]) if isinstance(model, XGBClassifier) else None
-    return model.fit(tr[FEATURES], tr["y"], sample_weight=w)
+def fit(model, X, y):
+    w = compute_sample_weight("balanced", y) if isinstance(model, XGBClassifier) else None
+    return model.fit(X, y, sample_weight=w)
 
 
-def score(y, proba):
+def score(y, proba, classes=CLASSES):
     """Window-level metrics (Methodology §7.3). Macro-F1 covers the classes present in y."""
     y, pred = np.asarray(y), proba.argmax(axis=1)
     present = np.unique(y)
-    p, r, f, n = precision_recall_fscore_support(y, pred, labels=range(len(CLASSES)), zero_division=0)
+    p, r, f, n = precision_recall_fscore_support(y, pred, labels=range(len(classes)), zero_division=0)
     return {"macro_f1": f1_score(y, pred, labels=present, average="macro", zero_division=0),
             "accuracy": (y == pred).mean(),
             "benign_fpr": (pred[y == 0] != 0).mean() if (y == 0).any() else np.nan,
             "pr_auc": average_precision_score(y != 0, 1 - proba[:, 0]) if len(np.unique(y != 0)) == 2 else np.nan,
-            "per_class": pd.DataFrame({"precision": p, "recall": r, "f1": f, "n": n}, index=CLASSES)}
+            "per_class": pd.DataFrame({"precision": p, "recall": r, "f1": f, "n": n}, index=classes)}
 
 
 def main():
@@ -63,7 +63,7 @@ def main():
         print(f"\n# View {view}: train {len(tr):,}, test {len(te):,}, holdout {len(ho):,}")
         for name, model in models().items():
             t = time.perf_counter()
-            fit(model, tr)
+            fit(model, tr[FEATURES], tr["y"])
             secs = time.perf_counter() - t
             P = model.predict_proba(te[FEATURES])
             m = score(te["y"], P)

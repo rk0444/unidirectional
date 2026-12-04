@@ -32,15 +32,28 @@ python -m src.datasets.splits                   # writes the plans, prints the t
 
 | Label | train | val | test | purge | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| BENIGN | 387,475 | 43,510 | 109,442 | 7,220 | 547,647 |
-| VOLUMETRIC_DOS | 1,196 | 212 | 332 | 212 | 1,952 |
-| SLOW_HTTP | 1,489 | 201 | 233 | 84 | 2,007 |
-| PORTSCAN | 292 | 37 | 46 | 24 | 399 |
-| BRUTE_FORCE | 3,828 | 448 | 934 | 194 | 5,404 |
-| MIXED | 444 | 53 | 111 | 41 | 649 |
-| EXCLUDE | 6,286 | 1,242 | 73,027 | 106 | 80,661 |
+| BENIGN | 386,140 | 43,677 | 108,158 | 9,672 | 547,647 |
+| VOLUMETRIC_DOS | 1,282 | 72 | 308 | 290 | 1,952 |
+| SLOW_HTTP | 1,442 | 61 | 279 | 225 | 2,007 |
+| PORTSCAN | 231 | 37 | 65 | 66 | 399 |
+| BRUTE_FORCE | 3,673 | 570 | 936 | 225 | 5,404 |
+| MIXED | 447 | 58 | 89 | 55 | 649 |
+| EXCLUDE | 6,240 | 1,246 | 73,057 | 118 | 80,661 |
 
-Every attack class has windows in train, validation and test.
+Every attack class has windows in train, validation and test. Attack windows per tool:
+
+| Tool | train | val | test | purge |
+| :--- | ---: | ---: | ---: | ---: |
+| FTP-Patator | 1,662 | 194 | 396 | 116 |
+| SSH-Patator | 2,011 | 371 | 540 | 109 |
+| Slowloris | 834 | 61 | 184 | 168 |
+| Slowhttptest | 602 | 0 | 95 | 57 |
+| Hulk | 344 | 19 | 58 | 65 |
+| GoldenEye | 263 | 0 | 44 | 64 |
+| DDoS | 673 | 53 | 206 | 161 |
+| Port scan | 231 | 37 | 65 | 66 |
+
+Slowhttptest and GoldenEye have no validation windows.
 
 `EXCLUDE` is mostly Thursday, which LYCOS drops after midday: 76,039 of Thursday's 122,285 windows. The 70 / 10 / 20 cut is therefore placed on each day's usable timeline, from the first to the last non-`EXCLUDE` window. Otherwise Thursday's val and test would be almost all `EXCLUDE`, and all of its benign windows would sit in train.
 
@@ -88,14 +101,15 @@ Two sensor views of the same run (`reports/roq-testbed.md`): `roq` (victim, behi
 ## Choices and deviations (spec updated in the same change)
 0. **Usable timeline.** Each day or trace is cut over its first to last non-`EXCLUDE` window.
 1. **Attack periods are cut on their own.**
-   - **The problem:** a plain day-level 70 / 10 / 20 cut leaves some classes out of test. For example, Tuesday's SSH-Patator ends before the 80% mark.
-   - **The rule:** each attack period is cut 70 / 10 / 20 on its own timeline. A period is the windows of one class, merged across gaps under 10 minutes, at least 10 minutes long.
-   - **Why per class:** periods are formed per class because Wednesday's slow-HTTP period ends only 6 minutes before Hulk starts. In a first version, merged across classes, all of Wednesday's slow-HTTP windows ended up in train.
+   - **The problem:** a plain day-level 70 / 10 / 20 cut leaves some attacks out of test. For example, Tuesday's SSH-Patator ends before the 80% mark.
+   - **The rule:** each attack period is cut 70 / 10 / 20 on its own timeline. A period is the windows of one attack tool, merged across gaps under 10 minutes, at least 5 minutes long.
+   - **Why per tool (changed 2026-12-04, task 2.7):** periods were first formed per class. Hulk and GoldenEye, 3 minutes apart, became one period, so GoldenEye had no training windows. CIC's Slowloris had no test windows for the same reason.
+   - **Why the period ends at the 95th percentile of its windows:** stray packets after an attack stretch its period by minutes, so the test part held leftovers instead of the attack. With the trim, every tool has real test data. Choices were made from window and flow counts, not from model scores.
 2. **Slowloris purge is 10 s, not 60 s.** The traces last 8.5–13 minutes, with 3.5–9 minutes of attack. A 60 s gap would leave no val/test part. 10 s still exceeds the 5 s ctx5 history.
 3. **The RoQ hold-out includes the 5 s after each held-out episode.** In those windows, the held-out pulses are still in `ctx5_*`.
 
 ## Gaps to know about
-- **Slowloris val has no `SLOW_HTTP` windows.** Each trace's val slice is 10% of a short attack period and falls on `MIXED` or benign seconds. Pooled val still has 201 `SLOW_HTTP` windows from CIC-IDS2017.
+- **Slowloris val has no `SLOW_HTTP` windows.** Each trace's val slice is 10% of a short attack period and falls on `MIXED` or benign seconds. Pooled val still has 61 `SLOW_HTTP` windows from CIC-IDS2017.
 - **Slowloris test is thin.** Excluding MAN-IF, it has 34 `SLOW_HTTP` windows, only 2 of them from `lan`. Per-trace Slowloris recall on test is therefore not meaningful. The MAN-IF hold-out (58 windows) is the main Slowloris test.
 - **Most seconds of a Slowloris attack contain no attack packets.** Slowloris sends its keep-alive headers on all connections at once, then stays silent, and the ≥ 0.5 rule labels those silent seconds `BENIGN`. The labeller itself catches nearly every attacker packet (for example 39,501 of 39,647 in `lan`; MAN-IF's completed connections are the documented exception).
 
