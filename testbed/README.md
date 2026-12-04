@@ -35,7 +35,7 @@ docker compose logs capture capture_edge | grep packets      # "0 packets droppe
 docker run --rm -v testbed_pcap:/pcap -v <repo>/data/raw/roq:/out roq-testbed sh -c 'cp /pcap/*.pcap /out/'
 docker compose down -t 2
 ```
-The sensors write to the Docker volume `pcap` on the Linux side, not to the Windows-mounted folder. In run 3, writing 1.2 GB straight to the mounted folder made the edge sensor lose 21–25% of its packets. Run 4 reported 0 kernel drops, and a packet-by-packet check found every victim TCP packet of the data range in the edge view (the only 331 missing arrived in the 0.4 s before the edge sensor started).
+The sensors write to the Docker volume `pcap` on the Linux side, not to the Windows-mounted folder. In run 3, writing 1.2 GB straight to the mounted folder made the edge sensor miss 21–25% of the TCP packets the victim received. Run 4 reported 0 kernel drops, and a packet-by-packet check found every victim TCP packet of the data range in the edge view (the only 331 missing arrived while the edge sensor was starting, before the data range).
 `make_schedule.sh` plans the whole run in absolute epoch seconds and writes `data/raw/roq/schedule.csv`:
 - a 300 s benign baseline;
 - then 10 rounds. Each round runs all nine (T, ON) pairs, with T ∈ {1, 2, 4} s and ON ∈ {0.1, 0.3, 0.5} s, in shuffled order;

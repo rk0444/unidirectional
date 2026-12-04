@@ -7,7 +7,7 @@ The testbed and run design are described in Datasets & Models Spec §2.4 and `te
 | :--- | :--- | :--- | :--- |
 | 1 | 2026-12-02 | no | Spoofed packets never arrived (Problems, item 1). `data/raw/roq/run1_nospoof/` |
 | 2 | 2026-12-02 | no (superseded) | Victim sensor only. `data/raw/roq/run2/` |
-| 3 | 2026-12-04 | no | Added the edge sensor, which lost 21–25% of its packets (Problems, item 3). `data/raw/roq/run3_lossy_edge/` |
+| 3 | 2026-12-04 | no | Added the edge sensor, which missed 21–25% of the TCP packets the victim received (Problems, item 3). `data/raw/roq/run3_lossy_edge/` |
 | **4** | 2026-12-04 | **yes** | Both sensors, no loss. The numbers below are from run 4 unless marked run 2. |
 
 ## Run 4
@@ -21,7 +21,7 @@ The testbed and run design are described in Datasets & Models Spec §2.4 and `te
 
 ## Checks
 - **Episodes:** every one of the 90 episodes has attack packets at the victim: 697 to 23,595 per episode, after the bottleneck.
-- **Edge completeness:** every victim TCP packet of the data range is also in the edge capture, matched on (source, source port, seq, ack, IP id). The only 331 not found (of 5.82 M) arrived in the 0.4 s before the edge sensor started.
+- **Edge completeness:** every victim TCP packet of the data range is also in the edge capture, matched on (source, source port, seq, ack, IP id). The only 331 not found (of 5.82 M) arrived while the edge sensor was starting, before the data range.
 - **Same windows:** both views give the same 6,886 windows, with no empty second, and the same labels.
 - **Spoofing (run 2):** all 36 spoofed episodes show all 150 spoofed sources (10.10.0.100–.249).
 - **Packet sizes (run 2):** the largest IP packet is 1500 B, so offloads were really off. Run 4 windows also have no packet over 1500 B (`bin_vlarge` = 0).
@@ -63,7 +63,7 @@ By attacker variant, over all (T, ON) (run 2):
 ## Problems found and fixed
 1. **Spoofed traffic never arrived (first run).** Docker drops frames on an internal network whose source address is outside the network's subnet, so `hping3 --rand-source` packets never reached even the router. All 36 spoofed episodes of the first run had zero attack packets, and that run was discarded (kept in `data/raw/roq/run1_nospoof/`). Spoofed episodes now draw a random source per packet from 10.10.0.100–.249, rewritten by nftables in the attacker (spec §2.4 updated).
 2. **Queue drain at episode end.** Covered by the 50 ms `DRAIN`; see Checks.
-3. **The edge sensor lost packets (run 3).** It wrote 1.2 GB straight into the Windows-mounted folder and lost 21–25% of its packets; matching packets between the two views showed it. Both sensors now write to a Docker volume on the Linux side with a 64 MB capture buffer, and the files are copied out after the run (`testbed/README.md`). Run 3 was discarded and the grid re-run as run 4.
+3. **The edge sensor lost packets (run 3).** It wrote 1.2 GB straight into the Windows-mounted folder and missed 21–25% of the TCP packets the victim received; matching packets between the two views showed it. Both sensors now write to a Docker volume on the Linux side with a 64 MB capture buffer, and the files are copied out after the run (`testbed/README.md`). Run 3 was discarded and the grid re-run as run 4.
 
 ## Limits
 - **Spoofing range:** limited to 150 addresses inside the subnet, not the whole IPv4 space.

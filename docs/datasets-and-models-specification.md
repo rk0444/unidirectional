@@ -119,12 +119,12 @@ All models are trained on the **RFE-selected window features** (Methodology §5.
 - Role: fastest and most interpretable model. Its rules can be exported for the report.
 
 ### 3.2 Random Forest
-- `max_features='sqrt'`, `class_weight='balanced_subsample'`, `n_jobs=1` (to respect the 1-core cap).
+- `max_features='sqrt'`, `class_weight='balanced_subsample'`, `n_jobs=1` at inference (to respect the 1-core cap); training may use all cores.
 - Tuned: `n_estimators` ∈ {50, 100, 200}, `max_depth` ∈ {12, 20, None}, `min_samples_leaf` ∈ {1, 5}.
 - Role: primary model and RFE base estimator. Tree depth is bounded so that model memory stays predictable.
 
 ### 3.3 XGBoost
-- `tree_method='hist'`, `objective='multi:softprob'`, `subsample=0.8`, `colsample_bytree=0.8`, `n_jobs=1`. Class imbalance is handled with per-sample weights.
+- `tree_method='hist'`, `objective='multi:softprob'`, `subsample=0.8`, `colsample_bytree=0.8`, `n_jobs=1` at inference. Class imbalance is handled with per-sample weights.
 - Tuned: `n_estimators` ∈ {100, 200, 400}, `max_depth` ∈ {3, 6, 8}, `learning_rate` ∈ {0.05, 0.1, 0.2}, with early stopping on the validation split.
 
 ### 3.4 FRE hybrid (Fuzzy + Random Forest + Euclidean distance)
