@@ -69,11 +69,19 @@ def test_attack_period_ends_where_a_new_tool_starts():
     hulk_end, goldeneye = 1499263620, 1499263800        # 3 min apart, same class
     t = list(range(hulk_end - 700, hulk_end)) + list(range(goldeneye, goldeneye + 540))
     df = pd.DataFrame({"window_start": [float(x) for x in t], "label": "VOLUMETRIC_DOS"})
-    assert [(a, b) for a, b in attack_periods(df, 300)] == [(hulk_end - 700, hulk_end), (goldeneye, goldeneye + 540)]
+    assert [(a, b) for a, b, _ in attack_periods(df, 300)] == [(hulk_end - 700, hulk_end), (goldeneye, goldeneye + 540)]
 
 
 def test_stray_tail_windows_do_not_stretch_the_period():
     t = list(range(1000, 2000)) + list(range(2300, 2310))       # attack, then a few stray windows
     df = pd.DataFrame({"window_start": [float(x) for x in t], "label": "VOLUMETRIC_DOS"})
-    (a, b), = attack_periods(df, 300, 0.95)
-    assert a == 1000 and 1900 < b < 2000
+    (a, b, last), = attack_periods(df, 300, 0.95)
+    assert a == 1000 and 1900 < b < 2000 and last == 2310
+
+
+def test_no_attack_window_trains_after_its_own_test_part():
+    df = frame(10_000, attack=[*range(1000, 2000), *range(2300, 2310)])     # tail in the day's train part
+    s = pd.Series(assign(df, plan(df, end_q=0.95)))
+    att = s[df["label"] == "PORTSCAN"]
+    first_test = att[att == "test"].index.min()
+    assert set(att.loc[first_test:]) == {"test"} and s[2310] == "purge"

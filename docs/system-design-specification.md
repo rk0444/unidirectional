@@ -86,7 +86,7 @@ This project designs a detection system that works on **one-way packet headers o
 | :-- | :--- | :--- | :--- |
 | 1 | `pkt_count` | Packets in window | Volume |
 | 2 | `byte_count` | Sum of IP total length | Volume |
-| 3–6 | `iat_mean_ms`, `iat_std_ms`, `iat_min_ms`, `iat_max_ms` | Inter-arrival times between consecutive packets to this destination (Welford running mean/variance; 0 if < 2 packets) | Timing regularity |
+| 3–6 | `iat_mean_ms`, `iat_std_ms`, `iat_min_ms`, `iat_max_ms` | Inter-arrival times between consecutive packets to this destination (Welford running mean/variance; 0 if < 2 packets). A packet delivered out of order counts as arriving with the one before it, so gaps are never negative | Timing regularity |
 | 7–8 | `len_mean`, `len_var` | Mean and population variance of IP length | Size heterogeneity |
 | 9–12 | `bin_small`, `bin_medium`, `bin_large`, `bin_vlarge` | Counts with IP length ≤ 64 B, 65–1024 B, 1025–1500 B, > 1500 B | Size distribution (`bin_vlarge` should be ~0 when offloads are disabled; it acts as a capture-sanity check) |
 | 13–18 | `cnt_syn`, `cnt_ack`, `cnt_fin`, `cnt_rst`, `cnt_psh`, `cnt_urg` | TCP flag occurrence counts | Protocol behaviour |
@@ -104,15 +104,15 @@ This project designs a detection system that works on **one-way packet headers o
 | 30 | `ctx5_subbin_cv` | Coefficient of variation over this destination's last 50 sub-bins (5 s, including the current window) | Pulses with period > 1 s |
 | 31 | `ctx5_peak_ratio` | Max ÷ mean over the same 50 sub-bins | Pulse intensity across windows |
 
-**Expected signatures (hypotheses to verify in EDA, not hard-coded rules)**
+**Signatures (hypotheses checked in the EDA, `reports/eda.md` §1; not hard-coded rules)**
 
 | Attack | Expected window signature at the victim |
 | :--- | :--- |
-| Slowloris / Slowhttptest | Low–moderate `pkt_count`; `distinct_dst_ports` = 1 (80/443); high `distinct_src_ports` and `h_5tuple_norm`; high `small_psh_ratio`; low `len_var`; low `iat_std_ms` relative to its mean. |
+| Slowloris / Slowhttptest | High `distinct_src_ports` and `h_5tuple_norm` (many parallel connections): confirmed in both sources. One destination port (80/443) holds for the attack, but benign traffic to the same server often has one too, so it separates weakly. Rejected in the EDA: low `pkt_count`, low `len_var` and low `iat_std_ms` relative to its mean (weak in CIC, reversed in the Slowloris traces). High `small_psh_ratio` holds in the Slowloris traces but is reversed in CIC. |
 | RoQ (pulsing UDP/TCP floods) | Holds for a sensor **in front of** the bottleneck (EDA, `reports/eda.md` §3). Period ≤ 1 s: high `subbin_cv`; high `subbin_peak_ratio` for short bursts (ON well under half the period). Period > 1 s: quiet windows between bursts still show high `ctx5_subbin_cv`. Behind a saturated bottleneck (a host sensor at the victim) the pulse is mostly invisible, because bursts replace legitimate packets rather than add to them. Rejected in the EDA: `subbin_active_frac` ≈ ON ÷ period (background traffic fills every sub-bin), high `ctx5_peak_ratio` (bursty background has it too), and high `len_var` (bursts use one packet size). |
-| Volumetric DoS / DDoS / SYN flood | Very high `pkt_count`; high `syn_only_ratio` for SYN floods; high `distinct_src_ips` for spoofed or distributed sources. |
-| Port scan | High `distinct_dst_ports` and `h_dstport_norm`; high `syn_only_ratio`; mostly `bin_small`. |
-| Brute force (FTP/SSH-Patator) | Single destination port (21/22); many short connections (`distinct_src_ports` grows steadily); repetitive sizes. |
+| Volumetric DoS / DDoS / SYN flood | High `pkt_count` and high `syn_only_ratio` (connection churn): confirmed. Not testable on this data: SYN floods (there are none) and high `distinct_src_ips` for spoofed or distributed sources (all CIC attacks arrive from one NAT address). |
+| Port scan | High `distinct_dst_ports` and `h_dstport_norm`; high `syn_only_ratio`; mostly `bin_small`. All confirmed. |
+| Brute force (FTP/SSH-Patator) | Many short connections (high `distinct_src_ports`): confirmed. A single destination port (21/22) separates weakly, and repetitive sizes (low `len_var`) do not separate it from benign traffic to the same server. |
 
 Destination-port dispersion is a **scan** indicator. It is **not** a Slowloris indicator, because Slowloris targets a single service port.
 
@@ -121,7 +121,7 @@ Destination-port dispersion is a **scan** indicator. It is **not** a Slowloris i
 | Class | Source labels mapped to it |
 | :--- | :--- |
 | `BENIGN` | BENIGN traffic from all datasets, plus benign background in the testbed |
-| `VOLUMETRIC_DOS` | DoS Hulk, DoS GoldenEye, DDoS (CIC-IDS2017), testbed SYN floods |
+| `VOLUMETRIC_DOS` | DoS Hulk, DoS GoldenEye, DDoS (CIC-IDS2017) |
 | `SLOW_HTTP` | DoS Slowloris, DoS Slowhttptest, distributed Slowloris traces |
 | `ROQ` | Testbed RoQ pulsing traces |
 | `PORTSCAN` | PortScan |
@@ -136,7 +136,7 @@ For each (window, destination):
 - attack-packet fraction = 0 → `BENIGN`
 - attack-packet fraction strictly between 0 and 0.5 → `MIXED`. These windows are excluded from training and reported separately in testing.
 - **Quiet windows inside a pulsing attack:** windows with an attack fraction below 0.5 that fall inside an annotated RoQ episode (between the first and last burst) are labelled `ROQ`. This covers quiet windows and windows that catch only part of a burst. The attack is still in progress, and the context features make these windows detectable. A literal "no attack packets" rule would have turned partial-burst windows into `MIXED` while quiet ones became `ROQ`.
-- **Out-of-scope traffic:** any window that contains an `EXCLUDE` packet is labelled `EXCLUDE` and kept out of training and testing; its count is reported. `EXCLUDE` covers attacks outside the six classes (web attacks, infiltration, bot, Heartbleed) and traffic that LYCOS-IDS2017 drops, such as all of Thursday afternoon. These windows must not count as `BENIGN`.
+- **Out-of-scope traffic:** any window that contains an `EXCLUDE` packet is labelled `EXCLUDE` and kept out of training and testing; its count is reported. `EXCLUDE` covers attacks outside the six classes (web attacks, infiltration, bot, Heartbleed) and traffic that LYCOS-IDS2017 drops, such as all of Thursday afternoon. It also covers traffic from the attacker's address (172.16.0.1) to the main victim (192.168.10.50) that no attack rule claims. LYCOS calls it benign, but it is attack leftovers: attacks that ran on after LYCOS's end times, and UDP and SCTP port scans. On Monday, with no attacks, that address never contacts the victim. These windows must not count as `BENIGN`.
 - **Distributed Slowloris traces:** packet labels follow the publishers' rule (`src/labels/slowloris_labels.py`). A packet is an attack packet if it belongs to a TCP connection from a listed attacker to the victim port whose HTTP request never completed; on the HTTPS trace, any attacker connection counts.
 
 ---

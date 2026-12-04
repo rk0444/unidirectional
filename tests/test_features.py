@@ -6,7 +6,7 @@ import dpkt
 import pytest
 
 from src.capture.parser import parse
-from src.features.window_features import FEATURES, WindowAggregator, norm_entropy
+from src.features.window_features import FEATURES, WindowAggregator, WindowState, norm_entropy
 
 T0 = 100.0
 F = {name: i for i, name in enumerate(FEATURES)}
@@ -174,3 +174,24 @@ def test_pcap_and_live_paths_match(tmp_path):
     for (wa, da, va), (wb, db, vb) in zip(from_pcap, live):
         assert (wa, da) == (wb, db)
         assert va == pytest.approx(vb, rel=1e-6, abs=1e-6)  # pcap stores µs timestamps
+
+
+def test_late_packets_never_go_back_in_time():
+    """Captures deliver some packets out of order: no negative gap, wrong sub-bin or crash."""
+    def push(*times):
+        agg = WindowAggregator(lambda d: True)
+        for t in times:
+            agg.push((t, "a", "v", 1, 80, 17, 100, (0,) * 6, 72))
+        (_, _, v), = agg.flush()
+        return dict(zip(FEATURES, v))
+    f = push(100.5, 100.494, 100.6)                  # 6 ms late, as in the RoQ captures
+    assert f["iat_min_ms"] == 0 and abs(f["iat_max_ms"] - 100) < 1e-3
+    assert abs(f["iat_mean_ms"] - 50) < 1e-3         # span / gaps
+    f = push(100.0, 101.0, 101.02, 98.5)             # 2.5 s late: clock stepped back
+    assert f["pkt_count"] == 3 and f["subbin_active_frac"] == 0.1
+
+
+def test_late_first_packet_of_a_window():
+    st = WindowState(101.0)
+    st.add(99.0, "a", "v", 1, 80, 17, 100, (0,) * 6, 72)
+    assert st.sub[0] == 1

@@ -3,7 +3,7 @@
 Attack packets are the UDP bursts to the victim's port 9999; no benign traffic uses UDP there, so
 spoofed sources are labelled correctly too. An episode runs from its first burst start to its last
 burst end plus DRAIN, taken from the attackers' own burst logs (bursts_attacker<N>.csv). DRAIN
-covers packets still in the router queue and netem delay when hping3 exits (measured: <= 11 ms).
+covers packets still in the router queue and netem delay when hping3 exits (measured: <= 16 ms).
 """
 import bisect
 import csv

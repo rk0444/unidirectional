@@ -22,7 +22,7 @@ Checklist source: Datasets & Models Spec §6.
    - CIC: windows on 192.168.10.50 during the slowloris attack have a median `small_psh_ratio` of **0.000**, a median `len_var` of about 11,900, and a median of 19 source ports.
    - Zenodo traces: only 1–4% of packets to the HTTP victims are PSH with a 1–100 B payload.
    - These are hypotheses for EDA (task 2.5), not bugs, but `small_psh_ratio` may carry much less weight than assumed.
-9. **Small timestamp disorder.** 2,239 Wednesday packets step back in time, by at most 0.014 ms. `WindowAggregator` (ported unchanged from `reference/`) can then record a slightly negative `iat_min_ms`. The size is below the capture clock's resolution, and live capture behaves the same way, so it was left as is.
+9. **Small timestamp disorder.** 2,239 Wednesday packets step back in time, by at most 0.014 ms. `WindowAggregator` could then record a slightly negative `iat_min_ms`. First left as is; **fixed on 2026-12-04**, because the RoQ captures have packets up to 6.4 ms late and a packet over 1 s late (a clock step in live capture) could crash the aggregator. A late packet now counts as arriving with the one before it.
 10. **Warm-up of the 5-second context features.** A destination's first four windows have inflated `ctx5_subbin_cv` and `ctx5_peak_ratio`, because the 50-bin history starts as zeros (steady traffic gives 2.0 → 1.2 → 0.8 → 0.5 → 0.0). The §7.2 example values match a window from the fifth second onwards. EDA should check that newly seen destinations do not look like RoQ.
 
 ## 1. CIC-IDS2017 PCAPs
@@ -110,7 +110,7 @@ Files fetched: `pcap_lycos/*.zip`, `cicids2017/csv_files/*.zip`, `labelling.py`,
 
 | Check | Reported | Measured |
 | :--- | :--- | :--- |
-| Instance count | 1,837,500 after labelling | **2,090,609 unlabelled flows**. Recheck the 1,837,500 after running the labelling step (task 2.1) |
+| Instance count | 1,837,500 after labelling | **2,090,609 unlabelled flows**. After labelling (task 2.1) the per-class attack counts match the paper exactly and benign differs by 16 flows (`reports/label-join.md`) |
 | Feature count | 82 or 84 | **83 columns = 7 identifier columns** (`flow_id`, `src_addr`, `src_port`, `dst_addr`, `dst_port`, `ip_prot`, `timestamp`) **+ 75 flow features + `label`**. The report uses **75 flow features**. |
 | Flow IDs and timestamps for the join | — | **Present.** 5-tuple, start `timestamp` (µs, UTC), `flow_duration` |
 

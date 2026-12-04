@@ -28,6 +28,8 @@ On the 2,090,609 flows, they reproduce the paper's per-class counts **exactly**:
 
 Benign comes to 1,395,675 flows, against 1,395,659 reported: 16 flows apart, or 0.001%.
 
+**Changed on 2026-12-05 (pre-Phase-3 audit).** LYCOS labels 1,324 flows from the attacker's address (172.16.0.1) to the main victim (192.168.10.50) as benign because they fall outside its attack times, ports or protocols. 804 of them are GoldenEye after its 14:19:00 UTC end time; the rest are the ends of SSH-Patator and the slow-HTTP attacks, web-attack traffic, and UDP and SCTP port scans. On Monday, with no attacks, there are none. One rule in `flow_join.py` now puts them in `EXCLUDE`, which changes the label of 280 windows. They were found because the flow baseline's false alarms on benign flows rose from 0.01% to 0.3%. The per-class attack counts above are unchanged. The packet table below and the spot check were made before this rule, so they still count these flows' packets as benign.
+
 ## 2. Packet coverage (all 5 days, 32,933,760 inbound packets)
 
 How each packet got its label:

@@ -22,9 +22,9 @@ from sklearn.metrics import classification_report, f1_score, roc_auc_score  # no
 
 from src.datasets.splits import load  # noqa: E402
 from src.features.window_features import FEATURES  # noqa: E402
+from src.labels.window_labels import CLASSES  # noqa: E402
 
 OUT = "reports/eda"
-CLASSES = ["BENIGN", "VOLUMETRIC_DOS", "SLOW_HTTP", "ROQ", "PORTSCAN", "BRUTE_FORCE"]
 
 # (class, feature, expected direction vs benign, note). ">" = higher than benign.
 SIGNATURES = [

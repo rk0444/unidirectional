@@ -60,6 +60,7 @@ class WindowState:
 
     def add(self, ts, src, dst, sport, dport, proto, ip_len, flags, payload_len):
         """O(1) amortised update per packet."""
+        ts = max(ts, self.t0 if self.last_ts is None else self.last_ts)   # late packets: never go back in time
         self.n += 1
         self.nbytes += ip_len
         if self.last_ts is not None:

@@ -60,11 +60,7 @@ The exact feature count of the release (reported as 82–84 depending on whether
   - PCAPs go through the window extractor, with the web server as the protected destination.
   - Each trace is split by time (70 / 10 / 20), with a 10 s purge gap because the traces are only 8.5–13 minutes long (Methodology §7.2).
   - **Cross-environment test**: **MAN-IF** (`man_if.pcap`, HTTP on port 8080) is held out completely and used only for testing. It was changed from MAN-Pal after the Week-1 check: the downloaded MAN-Pal trace is 710.5 MB of HTTPS (port 443), not 23.6 MB, and it is the only TLS trace. It stays in training so the model sees encrypted Slowloris. Then a held-out miss means the model failed to generalise to a new network, not to a new protocol. MAN-Pal test-split results are still reported per source (see `reports/dataset-verification.md`).
-- **Signature expected at the victim**:
-  - one destination port (80);
-  - many source ports and 5-tuples;
-  - high `small_psh_ratio`;
-  - low `len_var`.
+- **Signature at the victim**: one destination port, with many source ports and 5-tuples. The EDA confirmed the last two; it rejected low `len_var`, and `small_psh_ratio` depends on the source (Design Spec §3.2).
 
   It is **not** high destination-port dispersion.
 
@@ -77,7 +73,7 @@ Public RoQ traces are scarce, so the project generates its own, following the M-
   - Traffic is never sent to real networks or third-party addresses.
 - **Topology**:
   - 1 victim (a web server plus an iperf3 server for legitimate TCP flows);
-  - 1 router container with a constrained egress queue (`tc tbf`);
+  - 1 router container with a constrained egress queue (`tc`: HTB plus netem);
   - 2–3 benign clients producing continuous web and iperf3 traffic;
   - 1–3 attacker containers;
   - a capture container on the victim side running `tcpdump` (inbound direction only);
@@ -96,7 +92,7 @@ Public RoQ traces are scarce, so the project generates its own, following the M-
   - **One subnet.** Docker drops cross-subnet traffic on internal networks, so the testbed is a single internal subnet, with host routes forcing all traffic to and from the victim through the router.
   - **Spoofing.** Docker drops frames on an internal network whose source is outside its subnet, so fully random sources (`hping3 --rand-source`) never reach the victim; the first run lost all 36 spoofed episodes this way. Spoofed episodes therefore use a random source per packet from the unused range 10.10.0.100–.249, rewritten by nftables in the attacker container. Up to 150 distinct sources per window is enough to raise `distinct_src_ips` and source entropy; spoofing over the whole IPv4 space is not reproduced.
   - **Bottleneck.** HTB at 10 Mbit/s, then netem with 10 ms delay and a 40-packet limit. Without the delay the RTT is under 1 ms and TCP never reaches a retransmission timeout.
-- **Labels**: attack packets are the UDP bursts to the victim's port 9999, which no benign traffic uses, so spoofed sources are labelled correctly too. Episode start and end come from the attackers' own burst logs (first burst start to last burst end plus 50 ms, which covers packets still queued at the bottleneck: measured at most 11 ms after the last burst). Windows are labelled with the Design Spec §3.3 rule: windows inside an episode with an attack fraction below 0.5 are labelled `ROQ`.
+- **Labels**: attack packets are the UDP bursts to the victim's port 9999, which no benign traffic uses, so spoofed sources are labelled correctly too. Episode start and end come from the attackers' own burst logs (first burst start to last burst end plus 50 ms, which covers packets still queued at the bottleneck: measured at most 16 ms after the last burst). Windows are labelled with the Design Spec §3.3 rule: windows inside an episode with an attack fraction below 0.5 are labelled `ROQ`.
 - **Effect check**: the throughput of the legitimate iperf3 flows is recorded with and without the attack, to confirm that the generated traffic really degrades quality. The literature reports a drop from 176.61 kb/s to 27.65 kb/s at T = 1 s (*as reported*). The project reports its own measured drop.
 - **Hold-out**: one (T, ON) combination (default T = 4 s, ON = 0.1 s) is never used in training.
 
@@ -181,9 +177,9 @@ All reported resource figures are measured in a Docker container capped with `--
 
 ## 6. Week-1 Verification Checklist
 
-Each item is confirmed against the downloaded files or the original paper, and the confirmed value is used in the report:
-- [ ] CIC-IDS2017 PCAP availability and size; victim/attacker topology and attack schedule.
-- [ ] LYCOS-IDS2017 release: instance counts, feature count (82 or 84), and whether flow identifiers and timestamps are present for the packet–flow join.
-- [ ] Zenodo Slowloris traces: the four files, their sizes, and the IP of the web server.
-- [ ] Edge-IIoTset: number of attack types and features, and PCAP availability (only if it is used).
-- [ ] The citation for every number marked *as reported*.
+Each item is confirmed against the downloaded files or the original paper, and the confirmed value is used in the report. Results: `reports/dataset-verification.md`.
+- [x] CIC-IDS2017 PCAP availability and size; victim/attacker topology and attack schedule.
+- [x] LYCOS-IDS2017 release: instance counts, feature count (82 or 84), and whether flow identifiers and timestamps are present for the packet–flow join.
+- [x] Zenodo Slowloris traces: the four files, their sizes, and the IP of the web server.
+- [x] Edge-IIoTset: number of attack types and features, and PCAP availability (only if it is used). Not used.
+- [ ] The citation for every number marked *as reported*. Still missing: the source of the prior-work edge figures in §5.

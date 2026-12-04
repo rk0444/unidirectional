@@ -7,7 +7,9 @@
 
 LYCOS ships its flows unlabelled; its labelling.py labels them with the rules in
 RULES below (ported in the same order, last match wins), so flows and the
-fallback use one rule set. Times are epoch microseconds (UTC).
+fallback use one rule set. The first rule is ours: LYCOS calls attacker traffic to
+the victim benign when it falls outside an attack's times, port or protocol.
+Times are epoch microseconds (UTC).
 
 Usage: python -m src.labels.flow_join <day.pcap> <day.pcap_lycos.csv> <spot_check.csv>
 """
@@ -31,6 +33,7 @@ TAIL_US = 1_000_000                         # teardown packets up to 1 s after a
 
 # (class, t0_us, t1_us, src, sport, dst, dport, proto); None = any. Comment = LYCOS label.
 RULES = [
+    (EXCLUDE, None, None, ATT, None, VIC, None, None),   # attack leftovers: on Monday, with no attacks, ATT never contacts VIC
     ("BRUTE_FORCE", 1499170620000000, 1499175000000000, ATT, None, VIC, None, None),   # ftp_patator
     ("BRUTE_FORCE", 1499188140000000, 1499191860000000, ATT, None, VIC, None, None),   # ssh_patator
     (EXCLUDE, None, None, ATT, 45022, "192.168.10.51", 444, None),                      # heartbleed

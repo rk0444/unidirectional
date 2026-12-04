@@ -1,6 +1,6 @@
 # Window Datasets and Temporal Splits (task 2.4)
 
-Run on 2026-12-03; rebuilt on 2026-12-04 after the offload fix (task 2.5) and with RoQ run 4.
+Run on 2026-12-03; rebuilt on 2026-12-04 after the offload fix (task 2.5) and with RoQ run 4, and again that night after the late-packet and attacker-leftover fixes of the pre-Phase-3 audit.
 - **Code:** `src/datasets/build_windows.py` (windows and labels) and `src/datasets/splits.py` (splits).
 - **Rules:** Design Spec §3 (features and window label) and Methodology §7.2 (splits).
 - **Outputs:** `data/windows/<source>_<day or trace>.parquet` (not in git) and `data/splits/<source>.json` (in git).
@@ -32,30 +32,30 @@ python -m src.datasets.splits                   # writes the plans, prints the t
 
 | Label | train | val | test | purge | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| BENIGN | 386,140 | 43,677 | 108,158 | 9,672 | 547,647 |
-| VOLUMETRIC_DOS | 1,282 | 72 | 308 | 290 | 1,952 |
-| SLOW_HTTP | 1,442 | 61 | 279 | 225 | 2,007 |
-| PORTSCAN | 231 | 37 | 65 | 66 | 399 |
-| BRUTE_FORCE | 3,673 | 570 | 936 | 225 | 5,404 |
-| MIXED | 447 | 58 | 89 | 55 | 649 |
-| EXCLUDE | 6,240 | 1,246 | 73,057 | 118 | 80,661 |
+| BENIGN | 383,098 | 42,348 | 112,521 | 9,425 | 547,392 |
+| VOLUMETRIC_DOS | 1,262 | 72 | 351 | 260 | 1,945 |
+| SLOW_HTTP | 1,433 | 61 | 380 | 133 | 2,007 |
+| PORTSCAN | 231 | 37 | 81 | 50 | 399 |
+| BRUTE_FORCE | 3,600 | 432 | 1,207 | 164 | 5,403 |
+| MIXED | 440 | 45 | 119 | 28 | 632 |
+| EXCLUDE | 6,298 | 1,365 | 73,114 | 164 | 80,941 |
 
 Every attack class has windows in train, validation and test. Attack windows per tool:
 
 | Tool | train | val | test | purge |
 | :--- | ---: | ---: | ---: | ---: |
-| FTP-Patator | 1,662 | 194 | 396 | 116 |
-| SSH-Patator | 2,011 | 371 | 540 | 109 |
-| Slowloris | 834 | 61 | 184 | 168 |
-| Slowhttptest | 602 | 0 | 95 | 57 |
-| Hulk | 344 | 19 | 58 | 65 |
-| GoldenEye | 263 | 0 | 44 | 64 |
+| FTP-Patator | 1,589 | 194 | 515 | 70 |
+| SSH-Patator | 2,011 | 238 | 692 | 94 |
+| Slowloris | 832 | 61 | 247 | 113 |
+| Slowhttptest | 601 | 0 | 133 | 20 |
+| Hulk | 327 | 19 | 83 | 57 |
+| GoldenEye | 262 | 0 | 62 | 42 |
 | DDoS | 673 | 53 | 206 | 161 |
-| Port scan | 231 | 37 | 65 | 66 |
+| Port scan | 231 | 37 | 81 | 50 |
 
 Slowhttptest and GoldenEye have no validation windows.
 
-`EXCLUDE` is mostly Thursday, which LYCOS drops after midday: 76,039 of Thursday's 122,285 windows. The 70 / 10 / 20 cut is therefore placed on each day's usable timeline, from the first to the last non-`EXCLUDE` window. Otherwise Thursday's val and test would be almost all `EXCLUDE`, and all of its benign windows would sit in train.
+`EXCLUDE` is mostly Thursday, which LYCOS drops after midday: 76,056 of Thursday's 122,285 windows. The 70 / 10 / 20 cut is therefore placed on each day's usable timeline, from the first to the last non-`EXCLUDE` window. Otherwise Thursday's val and test would be almost all `EXCLUDE`, and all of its benign windows would sit in train.
 
 ## Distributed Slowloris (2,929 windows)
 
@@ -95,8 +95,8 @@ Two sensor views of the same run (`reports/roq-testbed.md`): `roq` (victim, behi
 ## Checks (2026-12-03 audit)
 - **Packet totals:** before the offload fix, the summed `pkt_count` per CIC day equalled the task 2.1 label-join count (6,745,692 / 6,738,771 / 8,000,542 / 5,559,833 / 5,888,922). Since the fix, `pkt_count` counts the resegmented wire packets, so the sums are higher: 8,832,753 / 8,815,817 / 10,185,204 / 7,109,165 / 7,300,318.
 - **Clean values:** no duplicate (window, destination) rows, and no NaN or infinite values.
-- **Negative IATs:** a few hundred windows per CIC day (5–7 in RoQ and MAN-IF) have a slightly negative `iat_min_ms` or `iat_mean_ms`. This is the documented timestamp disorder (`reports/dataset-verification.md` item 9).
-- **Independent recount:** separate pandas code recomputed `pkt_count` and the label of every window from the packet labels. It does not use `window_label` or `WindowAggregator`. Results match the parquet files exactly for RoQ, all four Slowloris traces and the three CIC attack days (Tuesday, Wednesday, Friday: 379,335 windows): 0 differences. Monday (all benign) and Thursday were not recounted. The recount was done before the offload fix and RoQ run 4 and has not been repeated.
+- **No negative IATs:** late packets used to give a negative `iat_min_ms` in 2,252 CIC windows, 703 edge-view RoQ windows and 67 others. Fixed on 2026-12-04 (`reports/dataset-verification.md` item 9). The rebuild changed only the `iat_*` features, plus the burst features of at most 15 edge-view RoQ windows.
+- **Independent recount (repeated on 2026-12-05 on the final data):** separate code with its own header parser, windowing and label rule recomputed every window of all 11 datasets (655,420 windows) from the raw captures. It compared packet, byte, SYN, ACK and PSH counts, distinct ports and the window label: 0 differences. The label of each packet comes from the project's own labellers.
 
 ## Choices and deviations (spec updated in the same change)
 0. **Usable timeline.** Each day or trace is cut over its first to last non-`EXCLUDE` window.
@@ -104,7 +104,8 @@ Two sensor views of the same run (`reports/roq-testbed.md`): `roq` (victim, behi
    - **The problem:** a plain day-level 70 / 10 / 20 cut leaves some attacks out of test. For example, Tuesday's SSH-Patator ends before the 80% mark.
    - **The rule:** each attack period is cut 70 / 10 / 20 on its own timeline. A period is the windows of one attack tool, merged across gaps under 10 minutes, at least 5 minutes long.
    - **Why per tool (changed 2026-12-04, task 2.7):** periods were first formed per class. Hulk and GoldenEye, 3 minutes apart, became one period, so GoldenEye had no training windows. CIC's Slowloris had no test windows for the same reason.
-   - **Why the period ends at the 95th percentile of its windows:** stray packets after an attack stretch its period by minutes, so the test part held leftovers instead of the attack. With the trim, every tool has real test data. Choices were made from window and flow counts, not from model scores.
+   - **Why the cut uses the 95th percentile of a period's windows:** stray packets after an attack stretch its period by minutes, so the test part held leftovers instead of the attack. With the trim, every tool has real test data. Choices were made from window and flow counts, not from model scores.
+   - **The tail after that point is test (fixed in the pre-Phase-3 audit):** it first went back to the day's own split, so 102 windows of five attacks trained, and 138 SSH-Patator windows validated, after their own test part.
 2. **Slowloris purge is 10 s, not 60 s.** The traces last 8.5–13 minutes, with 3.5–9 minutes of attack. A 60 s gap would leave no val/test part. 10 s still exceeds the 5 s ctx5 history.
 3. **The RoQ hold-out includes the 5 s after each held-out episode.** In those windows, the held-out pulses are still in `ctx5_*`.
 

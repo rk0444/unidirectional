@@ -1,6 +1,6 @@
 # EDA of the window datasets (task 2.5)
 
-Run on 2026-12-04, and again after the split fix of task 2.7, with `python -m src.datasets.eda`, which prints every table below and writes the figures `reports/eda/dist_<source>.png`.
+Run on 2026-12-04, and again on 2026-12-05 after the pre-Phase-3 audit fixed the splits, the late-packet handling and the labels of attack leftovers, with `python -m src.datasets.eda`, which prints every table below and writes the figures `reports/eda/dist_<source>.png`.
 
 The plan lists an "EDA notebook"; this is a script instead, because Jupyter is not in the tech stack and a script reruns in one command.
 
@@ -27,9 +27,9 @@ The plan lists an "EDA notebook"; this is a script instead, because Jupyter is n
 | SLOW_HTTP | slowloris | `h_5tuple_norm` | higher | 0.89 | 0.46 | 0.99 | confirmed |
 | SLOW_HTTP | cic | `small_psh_ratio` | higher | 0.00 | 0.43 | 0.18 | rejected (reversed) |
 | SLOW_HTTP | slowloris | `small_psh_ratio` | higher | 0.03 | 0.00 | 0.77 | confirmed |
-| SLOW_HTTP | cic | `len_var` | lower | 12,197 | 11,476 | 0.46 | rejected |
+| SLOW_HTTP | cic | `len_var` | lower | 12,183 | 11,540 | 0.46 | rejected |
 | SLOW_HTTP | slowloris | `len_var` | lower | 14,506 | 671 | 0.11 | rejected (reversed) |
-| SLOW_HTTP | cic | `iat_std / iat_mean` | lower | 1.29 | 1.97 | 0.66 | weak |
+| SLOW_HTTP | cic | `iat_std / iat_mean` | lower | 1.29 | 1.99 | 0.66 | weak |
 | SLOW_HTTP | slowloris | `iat_std / iat_mean` | lower | 1.77 | 0.43 | 0.07 | rejected (reversed) |
 | ROQ | roq (victim) | `subbin_cv` | higher | 0.22 | 0.18 | 0.60 | weak |
 | ROQ | roqedge | `subbin_cv` | higher | 0.89 | 0.46 | 0.76 | confirmed |
@@ -41,16 +41,16 @@ The plan lists an "EDA notebook"; this is a script instead, because Jupyter is n
 | ROQ | roqedge | `ctx5_peak_ratio` | higher | 4.20 | 4.56 | 0.43 | rejected |
 | ROQ | roq (victim) | `len_var` | higher | 129,627 | 232,180 | 0.38 | rejected (reversed) |
 | ROQ | roqedge | `len_var` | higher | 98,020 | 415,432 | 0.28 | rejected (reversed) |
-| VOLUMETRIC_DOS | cic | `pkt_count` | higher | 457 | 10 | 0.89 | confirmed |
+| VOLUMETRIC_DOS | cic | `pkt_count` | higher | 480 | 10 | 0.90 | confirmed |
 | VOLUMETRIC_DOS | cic | `syn_only_ratio` | higher | 0.14 | 0.00 | 0.88 | confirmed |
 | VOLUMETRIC_DOS | cic | `distinct_src_ips` | higher | 1 | 1 | 0.46 | rejected |
 | PORTSCAN | cic | `distinct_dst_ports` | higher | 997 | 1 | 0.78 | confirmed |
 | PORTSCAN | cic | `h_dstport_norm` | higher | 1.00 | 0.00 | 0.80 | confirmed |
 | PORTSCAN | cic | `syn_only_ratio` | higher | 0.99 | 0.00 | 0.97 | confirmed |
-| PORTSCAN | cic | `bin_small / pkt_count` | higher | 1.00 | 0.43 | 0.89 | confirmed |
+| PORTSCAN | cic | `bin_small / pkt_count` | higher | 1.00 | 0.43 | 0.90 | confirmed |
 | BRUTE_FORCE | cic | `distinct_dst_ports` | 1 port | 1 | 1 | 0.65 | weak |
 | BRUTE_FORCE | cic | `distinct_src_ports` | higher | 6 | 2 | 0.88 | confirmed |
-| BRUTE_FORCE | cic | `len_var` | lower | 576 | 11,476 | 0.55 | rejected |
+| BRUTE_FORCE | cic | `len_var` | lower | 576 | 11,540 | 0.55 | rejected |
 
 **What this says:**
 - **Port scan, volumetric DoS and brute force** behave as expected on their main features.
@@ -68,9 +68,9 @@ The plan lists an "EDA notebook"; this is a script instead, because Jupyter is n
 - PORTSCAN: `syn_only_ratio` 0.97, `cnt_syn` 0.86, `len_mean` lower 0.86, `cnt_rst` 0.86
 - ROQ (victim): `distinct_src_ips` 0.82, `distinct_src_ports` 0.82, `distinct_5tuples` 0.82, `h_5tuple_norm` 0.82
 - ROQ (edge): `ctx5_subbin_cv` 0.86, `bin_large` 0.84, `byte_count` 0.83, `distinct_src_ips` 0.82
-- SLOW_HTTP (cic): `h_5tuple_norm` 0.95, `distinct_src_ports` 0.95, `ctx5_subbin_cv` lower 0.94, `iat_mean_ms` 0.93
+- SLOW_HTTP (cic): `h_5tuple_norm` 0.95, `distinct_src_ports` 0.95, `ctx5_subbin_cv` lower 0.94, `iat_mean_ms` 0.94
 - SLOW_HTTP (slowloris): `distinct_src_ports` 1.00, `distinct_5tuples` 1.00, `h_5tuple_norm` 0.99, `pkt_count` 0.98
-- VOLUMETRIC_DOS: `distinct_src_ports` 0.96, `distinct_5tuples` 0.95, `h_5tuple_norm` 0.95, `bin_small` 0.92
+- VOLUMETRIC_DOS: `distinct_src_ports` 0.96, `distinct_5tuples` 0.95, `h_5tuple_norm` 0.95, `bin_small` 0.93
 
 ## 2. Dataset-identity check (Methodology §7.4)
 A random forest (200 trees, balanced class weights) predicts the source of `BENIGN` windows from the 31 features.
@@ -79,15 +79,15 @@ A random forest (200 trees, balanced class weights) predicts the source of `BENI
 
 | Source | Test windows | Recall | Precision |
 | :--- | ---: | ---: | ---: |
-| cic | 108,158 | 1.000 | 0.997 |
+| cic | 112,521 | 1.000 | 0.997 |
 | roq | 1,605 | 0.999 | 1.000 |
-| slowloris | 848 | 0.645 | 0.951 |
+| slowloris | 848 | 0.647 | 0.948 |
 
 Macro-F1 is 0.92. **The source is almost perfectly identifiable for CIC and RoQ benign traffic.**
 - This is a threat to validity, to be stated in the report. A model can tell RoQ windows from CIC windows by their background alone: a saturated 10 Mbit/s link of iperf traffic against an office LAN.
 - Per-source results (Methodology §7.4) are therefore required, and RoQ results must be read against RoQ's own benign windows.
 - Slowloris benign traffic is less distinct. Most of its misses are MAN-IF, the held-out environment, which the model never saw.
-- Top features: `byte_count`, `cnt_psh`, `len_mean`, `bin_large`, `cnt_ack`, `pkt_count`.
+- Top features: `cnt_psh`, `byte_count`, `len_mean`, `cnt_ack`, `bin_large`, `pkt_count`.
 
 ## 3. RoQ: two sensor views
 **Victim view (`roq`).** At the victim, windows carry about the same traffic with and without the attack:

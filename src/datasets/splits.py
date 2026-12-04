@@ -5,8 +5,9 @@ Per capture day or trace:
 - every attack period (windows of one attack tool merged across gaps < 10 min, at least MIN_PERIOD
   long; overlapping periods of different classes are joined) is cut 70 / 10 / 20 on its own timeline
   instead, so each attack tool is in train and test. Tools of one class can run minutes apart (Hulk and
-  GoldenEye: 3 min), so a period also ends where the labelling rules start a new tool, and at the 95th
-  percentile of its windows, because stray packets stretch it for minutes after the attack (CIC only);
+  GoldenEye: 3 min), so a period also ends where the labelling rules start a new tool. Stray packets
+  stretch a CIC period for minutes after the attack, so it is cut 70 / 10 / 20 up to the 95th percentile
+  of its windows, and its test part runs on to the last one (nothing trains on an attack's tail);
 - windows in the PURGE s after every change of split are "purge" and never used. PURGE is 60 s
   (spec); the short Slowloris traces use 10 s and MIN_PERIOD 60 s (see PARAMS);
 - "holdout" windows (Slowloris MAN-IF; the RoQ hold-out configuration and the 5 s after each of
@@ -43,6 +44,7 @@ def cut(a, b):
 
 
 def attack_periods(df, min_period=600, end_q=1):
+    """(start, end for the 70/10/20 cut, end of the last window) of every attack period."""
     runs = []
     for cls in sorted(set(df["label"]) - NOT_ATTACK):        # per class: Hulk must not swallow Slowloris
         out, xs = [], np.unique(df.loc[df["label"] == cls, "window_start"].to_numpy())
@@ -51,13 +53,13 @@ def attack_periods(df, min_period=600, end_q=1):
                 out[-1][1] = x + 1
             else:
                 out.append([x, x + 1])
-        runs += [[a, np.floor(np.quantile(xs[(xs >= a) & (xs < b)], end_q)) + 1] for a, b in out if b - a >= min_period]
+        runs += [[a, np.floor(np.quantile(xs[(xs >= a) & (xs < b)], end_q)) + 1, b] for a, b in out if b - a >= min_period]
     joined = []
-    for a, b in sorted(runs):                                  # join overlaps across classes
+    for a, b, last in sorted(runs):                            # join overlaps across classes
         if joined and a < joined[-1][1]:
-            joined[-1][1] = max(joined[-1][1], b)
+            joined[-1][1:] = max(joined[-1][1], b), max(joined[-1][2], last)
         else:
-            joined.append([a, b])
+            joined.append([a, b, last])
     return joined
 
 
@@ -72,8 +74,10 @@ def plan(df, holdout=(), purge_s=60, min_period=600, end_q=1):
     use = use if len(use) else df
     t0, t1 = float(use["window_start"].min()), float(use["window_start"].max()) + 1
     iv = cut(t0, t1)
-    for a, b in attack_periods(df, min_period, end_q):
-        iv = overlay(iv, cut(float(a), float(b)))
+    for a, b, last in attack_periods(df, min_period, end_q):
+        new = cut(float(a), float(b))
+        new[-1][1] = float(last)
+        iv = overlay(iv, new)
     purge = [[x, x + purge_s] for (_, _, s0), (x, _, s1) in zip(iv, iv[1:]) if s0 != s1]
     return {"intervals": iv, "purge": purge, "holdout": [list(map(float, h)) for h in holdout]}
 
