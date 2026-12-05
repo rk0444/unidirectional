@@ -6,6 +6,10 @@ models/<rf|xgb>_<view>.joblib) and the new ones ("after", saved as models/<rf|xg
 scored on the validation windows of tasks 3.1-3.3 (without the scan run); the scan run's own validation
 windows are reported separately.
 
+shortcut: "before" loads the task 3.2 model files, which task 3.5 (src/models/evaluate.py) replaces with models
+trained on the scan run too; re-running this after 3.5 compares final against final. Retrain "before" without the
+scan windows if it must be re-run.
+
 Usage (repo root): python -m src.models.scan_compare     # writes reports/scan-compare.json
 """
 import json
