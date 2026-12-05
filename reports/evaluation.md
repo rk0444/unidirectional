@@ -1,6 +1,6 @@
 # Test evaluation of all models (task 3.5)
 
-Run on 2026-12-06 with `python -m src.models.evaluate` (about 25 minutes for both RoQ views). Full output: `reports/evaluation-output.txt`. Numbers, including confusion matrices and per-class precision: `reports/evaluation.json`. Every number is a project measurement at **window level** (Methodology §7.3). Incident-level metrics (after the decision buffer) and resource metrics come in Phases 4 and 5.
+Run on 2026-12-06 with `python -m src.models.evaluate` (about 25 minutes for both RoQ views); seed ranges with `python -m src.models.seeds`. Full output: `reports/evaluation-output.txt`. Numbers, including confusion matrices and per-class precision: `reports/evaluation.json`. Every number is a project measurement at **window level** (Methodology §7.3). Incident-level metrics (after the decision buffer) and resource metrics come in Phases 4 and 5.
 
 **Protocol**
 - **Training:** every model is trained once per RoQ sensor view on the same final training split: CIC-IDS2017, Slowloris, RoQ run 4 and the port-scan run. Settings come from tasks 3.1–3.4: RFE subsets, tuned DT/RF/XGBoost with their balancing, FRE with its α, and the MLP as specified.
@@ -32,6 +32,26 @@ Run on 2026-12-06 with `python -m src.models.evaluate` (about 25 minutes for bot
 - **Against the 37-feature baselines** (task 2.6, the same test windows; three seeds gave 0.934–0.945 victim, 0.945–0.952 edge), XGBoost moved from 0.934 → 0.945 (victim) and 0.945 → 0.936 (edge).
   - Victim: at the top of the baseline's seed range.
   - Edge: about 1 pp below its lowest seed. Using 20 of the 37 features costs a little there; task 3.1 measured −1.1 pp on validation.
+
+## Seed spread (3 seeds)
+RF, XGBoost and FRE were retrained with seeds 0, 1 and 2 on the same data and settings (`python -m src.models.seeds`, output `reports/seeds-output.txt`, `reports/seeds.json`). Seeds change the model's random state, SMOTE and FRE's k-means. Seed 0 is the model above, and it reproduced it exactly. Ranges are min–max over the three seeds.
+
+| View | Model | Full test | Test without scan run | SLOW_HTTP recall | ROQ recall | MAN-IF benign FPR | RoQ hold-out recall |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| victim | RF | 0.943–0.947 | 0.926–0.930 | 0.86 | 0.99 | 7.8–9.1% | 0.70–0.71 |
+| victim | XGBoost | **0.954–0.960** | 0.931–0.945 | 0.93–0.94 | 0.98 | 41–43% | 0.57–0.61 |
+| victim | FRE | 0.864–0.921 | 0.831–0.885 | 0.81–0.82 | 0.97 | 0.9–1.7% | 0.60–0.64 |
+| edge | RF | 0.950–0.952 | 0.926–0.931 | 0.90–0.91 | 1.00 | 24–26% | 0.79–0.82 |
+| edge | XGBoost | **0.958–0.959** | 0.935–0.936 | 0.93 | 0.99 | 46–50% | 0.77–0.78 |
+| edge | FRE | 0.947–0.951 | 0.924–0.932 | 0.90–0.91 | 1.00 | 8.6–9.5% | 0.90–0.92 |
+
+- **Seed 0 was the best of the three for XGBoost on the victim view.** Seeds 1 and 2 give 0.954–0.955 on the full test split and 0.931–0.932 without the scan run. So the fair victim figures are **0.954–0.960** and **0.931–0.945**; quote ranges, not 0.960 alone.
+- **XGBoost on the edge view is stable:** 0.958–0.959.
+- **XGBoost stays above 0.95 on the full test split for every seed in both views,** and below it without the scan run.
+- **FRE on the victim view is unstable.** Seed 1 drops to 0.864, with benign FPR 0.80% against 0.18%. Its blending step is sensitive to where k-means puts the prototypes. On the edge view it is stable.
+- **The hold-out findings hold for every seed:**
+  - XGBoost flags 41–50% of MAN-IF benign windows; FRE flags 0.9–9.5%.
+  - On the RoQ hold-out, the edge view beats the victim view.
 
 ## Target recall (full test split)
 The objectives ask for recall ≥ 0.90 on SLOW_HTTP and ROQ.
@@ -97,8 +117,8 @@ Set sizes: MAN-IF 697 windows (58 SLOW_HTTP). RoQ hold-out 470 windows (370 ROQ)
 
 ## Overall
 - **Best model: XGBoost.**
-  - On the full test split: macro-F1 0.960 / 0.959, SLOW_HTTP recall 0.93, ROQ recall 0.98–0.99, benign FPR ≤ 0.09%.
-  - Without the easy testbed scans: 0.945 / 0.936, just under the 0.95 target.
+  - On the full test split: macro-F1 0.954–0.960 (victim) and 0.958–0.959 (edge) over 3 seeds; SLOW_HTTP recall 0.93, ROQ recall 0.98–0.99, benign FPR ≤ 0.1%.
+  - Without the easy testbed scans: 0.931–0.945 (victim) and 0.935–0.936 (edge), just under the 0.95 target.
 - **The remaining gaps:**
   - the CIC port-scan probe style (`reports/scan-testbed.md`);
   - unseen Slowloris environments, with high false alarms;
@@ -112,5 +132,5 @@ Set sizes: MAN-IF 697 windows (58 SLOW_HTTP). RoQ hold-out 470 windows (370 ROQ)
   - Its probe-style scan windows were also counted for the scan diagnosis.
   - So the features and the scan run were chosen with some knowledge of the test data. The numbers may be slightly optimistic.
 - **RFE and tuning were not redone with the scan run.** RFE (3.1) and the tuning search (3.2) used training data without it; only the final training includes it.
-- **One seed per model.** The baseline XGBoost seed ranges spanned about 1 pp; expect similar spread here.
+- **Seeds:** RF, XGBoost and FRE have 3-seed ranges (above). DT and the MLP have one seed each.
 - **Small classes:** PORTSCAN has 81 CIC test windows, and the MAN-IF hold-out has 58 SLOW_HTTP windows, so one window is worth 1.2–1.7 pp of recall.

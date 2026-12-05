@@ -26,30 +26,36 @@ from src.models.tune import fit_params, make
 MODELS = ("DT", "RF", "XGB", "FRE", "MLP")
 
 
-def train(name, view, tr, va, cfg):
-    """Fit one model with its chosen settings; returns (predict_proba(df), path saved to)."""
+def train(name, view, tr, va, cfg, seed=0, save=True):
+    """Fit one model with its chosen settings; returns (predict_proba(df), path saved to or None).
+    seed sets every random state (model, SMOTE, k-means, MLP); 0 gives the saved models."""
     if name in ("DT", "RF", "XGB"):
         t = cfg["tuning"][view]["tuned"][name]
         f = t["features"]
-        est = make(name, t["balancing"]).set_params(**{"clf__" + k: v for k, v in t["params"].items()})
+        est = make(name, t["balancing"]).set_params(clf__random_state=seed, **{"clf__" + k: v for k, v in t["params"].items()})
+        if "smote" in est.named_steps:
+            est.set_params(smote__random_state=seed)
         val = None
         if name == "XGB":
             est.set_params(clf__early_stopping_rounds=20)
             val = (va[f], va["y"])
         est.fit(tr[f], tr["y"], **fit_params(name, t["balancing"], tr["y"], val))
-        path = f"models/{name.lower()}_{view}.joblib"
-        joblib.dump({"model": est.named_steps["clf"], "features": f}, path)
+        path = f"models/{name.lower()}_{view}.joblib" if save else None
+        if save:
+            joblib.dump({"model": est.named_steps["clf"], "features": f}, path)
         return (lambda d: est.predict_proba(d[f])), path
     if name == "FRE":
         r = cfg["fre"][view]
-        m = FREModel(r["features"], r["rf_params"], "fre", alpha=r["alpha"]).fit(tr, tr["y"])
-        path = f"models/fre_{view}.joblib"
-        joblib.dump(m, path)
+        m = FREModel(r["features"], r["rf_params"], "fre", alpha=r["alpha"], random_state=seed).fit(tr, tr["y"])
+        path = f"models/fre_{view}.joblib" if save else None
+        if save:
+            joblib.dump(m, path)
         return m.predict_proba, path
     from src.models.mlp import MLP                   # PyTorch: dev image only
-    m = MLP(cfg["rfe"][view]["features"]).fit(tr, tr["y"], va, va["y"], log=lambda s: None)
-    path = f"models/mlp_{view}.pt"
-    m.save(path)
+    m = MLP(cfg["rfe"][view]["features"], seed=seed).fit(tr, tr["y"], va, va["y"], log=lambda s: None)
+    path = f"models/mlp_{view}.pt" if save else None
+    if save:
+        m.save(path)
     return m.predict_proba, path
 
 
