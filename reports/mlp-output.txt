@@ -1,0 +1,50 @@
+
+# roq: k = 12, train 396,637, val 43,700
+    epoch  1: val macro-F1 0.5818 (7 s)
+    epoch  2: val macro-F1 0.5703 (6 s)
+    epoch  3: val macro-F1 0.5331 (5 s)
+    epoch  4: val macro-F1 0.5971 (7 s)
+    epoch  5: val macro-F1 0.6156 (7 s)
+    epoch  6: val macro-F1 0.6059 (7 s)
+    epoch  7: val macro-F1 0.5967 (7 s)
+    epoch  8: val macro-F1 0.6278 (6 s)
+    epoch  9: val macro-F1 0.5833 (6 s)
+    epoch 10: val macro-F1 0.6643 (6 s)
+    epoch 11: val macro-F1 0.6072 (6 s)
+    epoch 12: val macro-F1 0.6862 (5 s)
+    epoch 13: val macro-F1 0.6178 (6 s)
+    epoch 14: val macro-F1 0.7130 (6 s)
+    epoch 15: val macro-F1 0.6265 (6 s)
+    epoch 16: val macro-F1 0.6975 (8 s)
+    epoch 17: val macro-F1 0.7489 (7 s)
+    epoch 18: val macro-F1 0.6888 (6 s)
+    epoch 19: val macro-F1 0.6541 (6 s)
+    epoch 20: val macro-F1 0.7310 (5 s)
+    epoch 21: val macro-F1 0.7008 (5 s)
+    epoch 22: val macro-F1 0.7722 (5 s)
+    epoch 23: val macro-F1 0.7581 (5 s)
+    epoch 24: val macro-F1 0.7393 (5 s)
+    epoch 25: val macro-F1 0.7190 (5 s)
+    epoch 26: val macro-F1 0.6982 (5 s)
+    epoch 27: val macro-F1 0.6785 (5 s)
+  val: macro-F1 0.7722, benign FPR 0.0154, recall {'BENIGN': 0.98, 'VOLUMETRIC_DOS': 0.99, 'SLOW_HTTP': 1.0, 'ROQ': 0.98, 'PORTSCAN': 0.92, 'BRUTE_FORCE': 0.98}
+  val_without_scan: macro-F1 0.7431, benign FPR 0.0150, recall {'BENIGN': 0.98, 'VOLUMETRIC_DOS': 0.99, 'SLOW_HTTP': 1.0, 'ROQ': 0.98, 'PORTSCAN': 0.78, 'BRUTE_FORCE': 0.98}
+  best epoch 22 of 27, 164 s
+
+# roqedge: k = 16, train 396,539, val 43,692
+    epoch  1: val macro-F1 0.5900 (6 s)
+    epoch  2: val macro-F1 0.5622 (6 s)
+    epoch  3: val macro-F1 0.6506 (6 s)
+    epoch  4: val macro-F1 0.6760 (6 s)
+    epoch  5: val macro-F1 0.6641 (6 s)
+    epoch  6: val macro-F1 0.6317 (6 s)
+    epoch  7: val macro-F1 0.6448 (6 s)
+    epoch  8: val macro-F1 0.7707 (7 s)
+    epoch  9: val macro-F1 0.7427 (6 s)
+    epoch 10: val macro-F1 0.7400 (6 s)
+    epoch 11: val macro-F1 0.6953 (6 s)
+    epoch 12: val macro-F1 0.7157 (6 s)
+    epoch 13: val macro-F1 0.7263 (5 s)
+  val: macro-F1 0.7707, benign FPR 0.0161, recall {'BENIGN': 0.98, 'VOLUMETRIC_DOS': 0.99, 'SLOW_HTTP': 1.0, 'ROQ': 0.98, 'PORTSCAN': 0.92, 'BRUTE_FORCE': 0.99}
+  val_without_scan: macro-F1 0.7491, benign FPR 0.0158, recall {'BENIGN': 0.98, 'VOLUMETRIC_DOS': 0.99, 'SLOW_HTTP': 1.0, 'ROQ': 0.98, 'PORTSCAN': 0.78, 'BRUTE_FORCE': 0.99}
+  best epoch 8 of 13, 76 s

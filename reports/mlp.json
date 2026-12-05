@@ -1,0 +1,136 @@
+{
+ "roq": {
+  "features": [
+   "len_mean",
+   "ctx10_small_psh_ratio",
+   "syn_only_ratio",
+   "ctx10_cnt_syn",
+   "ctx10_distinct_5tuples",
+   "bin_large",
+   "ctx10_cnt_rst",
+   "byte_count",
+   "ctx5_subbin_cv",
+   "ctx10_pkt_count",
+   "small_psh_ratio",
+   "cnt_psh"
+  ],
+  "best_epoch": 22,
+  "epochs_run": 27,
+  "train_s": 164,
+  "history": [
+   0.5818,
+   0.5703,
+   0.5331,
+   0.5971,
+   0.6156,
+   0.6059,
+   0.5967,
+   0.6278,
+   0.5833,
+   0.6643,
+   0.6072,
+   0.6862,
+   0.6178,
+   0.713,
+   0.6265,
+   0.6975,
+   0.7489,
+   0.6888,
+   0.6541,
+   0.731,
+   0.7008,
+   0.7722,
+   0.7581,
+   0.7393,
+   0.719,
+   0.6982,
+   0.6785
+  ],
+  "val": {
+   "macro_f1": 0.7722,
+   "benign_fpr": 0.0154,
+   "recall": {
+    "BENIGN": 0.98,
+    "VOLUMETRIC_DOS": 0.99,
+    "SLOW_HTTP": 1.0,
+    "ROQ": 0.98,
+    "PORTSCAN": 0.92,
+    "BRUTE_FORCE": 0.98
+   }
+  },
+  "val_without_scan": {
+   "macro_f1": 0.7431,
+   "benign_fpr": 0.01505,
+   "recall": {
+    "BENIGN": 0.98,
+    "VOLUMETRIC_DOS": 0.99,
+    "SLOW_HTTP": 1.0,
+    "ROQ": 0.98,
+    "PORTSCAN": 0.78,
+    "BRUTE_FORCE": 0.98
+   }
+  }
+ },
+ "roqedge": {
+  "features": [
+   "len_mean",
+   "ctx10_distinct_5tuples",
+   "syn_only_ratio",
+   "byte_count",
+   "ctx10_small_psh_ratio",
+   "ctx10_cnt_syn",
+   "ctx10_cnt_rst",
+   "bin_large",
+   "ctx10_pkt_count",
+   "cnt_psh",
+   "small_psh_ratio",
+   "distinct_src_ports",
+   "cnt_ack",
+   "ctx5_subbin_cv",
+   "h_dstport_norm",
+   "len_var"
+  ],
+  "best_epoch": 8,
+  "epochs_run": 13,
+  "train_s": 76,
+  "history": [
+   0.59,
+   0.5622,
+   0.6506,
+   0.676,
+   0.6641,
+   0.6317,
+   0.6448,
+   0.7707,
+   0.7427,
+   0.74,
+   0.6953,
+   0.7157,
+   0.7263
+  ],
+  "val": {
+   "macro_f1": 0.7707,
+   "benign_fpr": 0.01608,
+   "recall": {
+    "BENIGN": 0.98,
+    "VOLUMETRIC_DOS": 0.99,
+    "SLOW_HTTP": 1.0,
+    "ROQ": 0.98,
+    "PORTSCAN": 0.92,
+    "BRUTE_FORCE": 0.99
+   }
+  },
+  "val_without_scan": {
+   "macro_f1": 0.7491,
+   "benign_fpr": 0.01575,
+   "recall": {
+    "BENIGN": 0.98,
+    "VOLUMETRIC_DOS": 0.99,
+    "SLOW_HTTP": 1.0,
+    "ROQ": 0.98,
+    "PORTSCAN": 0.78,
+    "BRUTE_FORCE": 0.99
+   }
+  }
+ }
+}
