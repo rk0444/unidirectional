@@ -28,11 +28,12 @@ U = np.linspace(0, 1, 101)                                  # output universe fo
 MARGIN, DISAGREE, K_PROTO, ALPHAS = 0.20, 0.50, 5, (0.25, 0.5, 0.75)
 
 
-def trap(x, a, b, c, d):
-    """Trapezoid membership; a zero-width side is a shoulder (1 inside [a, d], 0 outside)."""
+def trap(x, a, b, c, d, open_left=False, open_right=False):
+    """Trapezoid membership (Design Spec §5.2). An open side is a shoulder: 1 beyond the corner, so Low stays 1
+    below the training range and High above it. Any other zero-width side (tied percentiles) is a crisp edge."""
     x = np.asarray(x, float)
-    left = np.where(x >= a, 1.0, 0.0) if b == a else (x - a) / (b - a)
-    right = np.where(x <= d, 1.0, 0.0) if d == c else (d - x) / (d - c)
+    left = np.ones_like(x) if open_left else np.where(x >= a, 1.0, 0.0) if b == a else (x - a) / (b - a)
+    right = np.ones_like(x) if open_right else np.where(x <= d, 1.0, 0.0) if d == c else (d - x) / (d - c)
     return np.clip(np.minimum(np.minimum(left, 1.0), right), 0, 1)
 
 
@@ -43,7 +44,8 @@ def inputs(df):
 
 def memberships(x, corners):
     """x: (n, 3) inputs; corners: (3, 6) percentiles. Returns (n, 9): E low/med/high, V ..., B ..."""
-    return np.column_stack([trap(x[:, i], *corners[i][list(s)]) for i in range(3) for s in SETS])
+    return np.column_stack([trap(x[:, i], *corners[i][list(s)], open_left=j == 0, open_right=j == 2)
+                            for i in range(3) for j, s in enumerate(SETS)])
 
 
 def s_fuzzy(mu):

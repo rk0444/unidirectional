@@ -130,6 +130,20 @@ Added in Phase 3 (task 3.3 follow-up, `reports/scan-testbed.md`). All CIC-IDS201
 
 All models are trained on the **RFE-selected window features** (Methodology §5.1) and output probabilities for the 6 classes. P_attack = 1 − P(`BENIGN`).
 
+**Implementation choices made in Phase 3** (not fixed elsewhere in this spec; results in `reports/rfe.md`, `tuning.md`, `fre.md`):
+- **RFE forest:** each tree samples 20% of the training windows (`max_samples=0.2`), which makes RFECV about 3× faster. Only the RFE ranking uses it; the trained models do not.
+- **Balancing, compared in task 3.2:**
+  - class weights (as in §3.1–§3.3);
+  - SMOTE, inside the training folds only, raising each attack class to 10% of the benign windows in the fold;
+  - none, as a reference.
+  The best CV macro-F1 picks each model's balancing.
+- **XGBoost feature count:** XGBoost is also run on the top 20 RFE features as well as the chosen subset, because it lost more than 1 pp on the chosen subset. The better CV macro-F1 picks between them.
+- **Random search:** DT tries its whole grid (15 draws); RF and XGBoost try 10 draws each. XGBoost's early stopping (20 rounds) uses the validation split, also inside the CV folds, so its validation scores are slightly optimistic.
+- **FRE:**
+  - The RF reuses the task 3.2 RF settings with class weights rather than being searched again on the augmented input; SMOTE and weights tied in task 3.2.
+  - α is chosen on validation from {0.25, 0.5, 0.75}, with ties going to 0.5.
+- **Model files:** one per RoQ sensor view: `models/<dt|rf|xgb>_<view>.joblib`, `fre_<view>.joblib`, `mlp_<view>.pt`.
+
 ### 3.1 Decision Tree (CART)
 - `criterion='gini'`, `class_weight='balanced'`.
 - Tuned: `max_depth` ∈ {8, 12, 16, 24, None}, `min_samples_leaf` ∈ {1, 5, 20}.

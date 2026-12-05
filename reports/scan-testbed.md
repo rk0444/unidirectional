@@ -1,6 +1,6 @@
 # Port-scan testbed run (follow-up to task 3.3)
 
-Run on 2026-12-05 with `testbed/docker-compose.scan.yml` (Datasets & Models Spec §2.5, `testbed/README.md`). Every number is a project measurement. Comparison output: `reports/scan-compare-output.txt`, `reports/scan-compare.json`.
+Run on 2026-12-05 with `testbed/docker-compose.scan.yml` (Datasets & Models Spec §2.5, `testbed/README.md`). Every number is a project measurement. Comparison: `python -m src.models.scan_compare`, output in `reports/scan-compare-output.txt` and `reports/scan-compare.json`.
 
 ## Why
 - **Every model misses port scans.** PORTSCAN recall was 0.35–0.70 for every model, and it is the one class keeping macro-F1 under 0.95.

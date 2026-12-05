@@ -1,14 +1,23 @@
 import numpy as np
 import pandas as pd
 
-from src.models.fre import FREModel, U, OUT_SETS, s_fuzzy, trap
+from src.models.fre import FREModel, U, OUT_SETS, memberships, s_fuzzy, trap
 
 
 def test_trap_shape_and_shoulders():
     assert np.allclose(trap([0, 1, 2, 3, 4, 5], 1, 2, 3, 4), [0, 0, 1, 1, 0, 0])
     assert np.allclose(trap([1.5, 3.5], 1, 2, 3, 4), [0.5, 0.5])
-    assert np.allclose(trap([0, 1, 2, 3], 1, 1, 2, 2), [0, 1, 1, 0])       # both shoulders
+    assert np.allclose(trap([0, 1, 2, 3], 1, 1, 2, 2), [0, 1, 1, 0])       # tied corners inside: crisp edges
+    assert np.allclose(trap([0, 1, 3], 1, 1, 2, 2, open_left=True), [1, 1, 0])
+    assert np.allclose(trap([0, 3, 9], 1, 2, 3, 3, open_right=True), [0, 1, 1])
     assert np.allclose(trap([5, 5], 5, 5, 5, 5), [1, 1])                   # all corners equal
+
+
+def test_low_and_high_stay_on_beyond_the_training_range():
+    corners = np.tile([0., 1, 2, 3, 4, 5], (3, 1))
+    mu = memberships(np.array([[-1., -1, -1], [9, 9, 9]]), corners)
+    assert np.allclose(mu[0], [1, 0, 0] * 3) and np.allclose(mu[1], [0, 0, 1] * 3)
+    assert (s_fuzzy(mu) > 0).all()                                          # a rule always fires
 
 
 def mu(e, v):

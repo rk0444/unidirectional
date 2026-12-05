@@ -170,7 +170,7 @@ For input x and corner points a ≤ b ≤ c ≤ d (shoulders allowed, i.e. a = b
 
 $$\mu(x;a,b,c,d) = \max\!\left(0,\; \min\!\left(\tfrac{x-a}{b-a},\; 1,\; \tfrac{d-x}{d-c}\right)\right)$$
 
-A ratio whose denominator is zero is taken as 1 for the shoulder side.
+A ratio whose denominator is zero is taken as 1 for the shoulder side. The shoulders are the outer sides, Low's left and High's right: they stay at 1 beyond the training range, so an input below q₀ is fully Low and one above q₁₀₀ is fully High, and at least one rule always fires. A zero-width side elsewhere (tied percentiles) is a crisp edge.
 
 **Fuzzy inputs**
 - E = `h_5tuple_norm`

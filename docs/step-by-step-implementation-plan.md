@@ -44,7 +44,7 @@ A 10-week plan in five phases. Every target referred to here is defined in the *
 ```
 ids-unidirectional/
 ├── data/                  # raw/ (PCAPs, CSVs - not in git), windows/ (parquet), splits/
-├── models/                # dt.joblib, rf_rfe.joblib, xgb_rfe.joblib, fre.joblib, mlp.pt
+├── models/                # per RoQ view: dt_<view>.joblib, rf_<view>.joblib, xgb_<view>.joblib, fre_<view>.joblib, mlp_<view>.pt
 ├── src/
 │   ├── capture/           # pcap_reader.py, live_capture.py, parser.py
 │   ├── features/          # window_features.py (WindowAggregator)
@@ -112,7 +112,7 @@ ids-unidirectional/
 - **3.5** Evaluate every model on the test splits: macro-F1, per-class recall (especially `SLOW_HTTP` and `ROQ`), cross-environment Slowloris and held-out RoQ.
 
 **Deliverables**
-- `models/dt.joblib`, `models/rf_rfe.joblib`, `models/xgb_rfe.joblib`, `models/fre.joblib`, `models/mlp.pt`
+- Per RoQ sensor view (`roq`, `roqedge`): `models/dt_<view>.joblib`, `models/rf_<view>.joblib`, `models/xgb_<view>.joblib`, `models/fre_<view>.joblib`, `models/mlp_<view>.pt`
 - The RFE curve, the selected feature list and the tuned hyperparameters
 - A model evaluation report against the window-level targets (macro-F1 ≥ 0.95; recall ≥ 0.90 for `SLOW_HTTP` and `ROQ`), with results reported as measured even if a target is missed
 
@@ -189,7 +189,7 @@ ids-unidirectional/
 # tests/benchmark_edge.py
 """Run inside the capped container, one model per process:
     docker run --rm --cpus=1.0 --memory=512m --memory-swap=512m ids-edge \
-        python -m tests.benchmark_edge models/rf_rfe.joblib data/splits/test_windows.npz
+        python -m tests.benchmark_edge models/rf_roq.joblib data/splits/test_windows.npz
 """
 import resource
 import sys
