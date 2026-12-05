@@ -22,7 +22,7 @@ A passive intrusion detector that classifies **1-second windows of inbound traff
 - Report macro-F1 and per-class recall as headline metrics, not accuracy.
 - Never present literature numbers as project results.
 - Scapy is for crafting test packets only. Keep it out of the capture or processing hot path.
-- Testbed traffic generators (`hping3`, `slowhttptest`) run only inside the Docker network declared `internal: true`. Never target real hosts.
+- Testbed traffic generators (`hping3`, `nmap`, `slowhttptest`) run only inside the Docker network declared `internal: true`. Never target real hosts.
 - Do not commit datasets, PCAPs, model binaries or virtual environments. They are already listed in `.gitignore`.
 - After each task: run `pytest`, then make a small commit with a clear message.
 

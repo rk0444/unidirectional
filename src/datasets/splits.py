@@ -32,7 +32,8 @@ FRAC, MERGE_GAP = (0.7, 0.1, 0.2), 600
 # source -> (purge s, min attack period s, end quantile). Slowloris traces last 8.5-13 min with 3.5-9 min attacks:
 # a 60 s purge would leave them no val/test part. 10 s still covers the 10 s ctx10 history, the
 # longest reach across windows. CIC's 300 s lets the 9-minute GoldenEye attack form a period.
-PARAMS = {"cic": (60, 300, 0.95), "roq": (60, 600, 1), "roqedge": (60, 600, 1), "slowloris": (10, 60, 1)}
+PARAMS = {"cic": (60, 300, 0.95), "roq": (60, 600, 1), "roqedge": (60, 600, 1),
+          "scan": (60, 600, 1), "scanedge": (60, 600, 1), "slowloris": (10, 60, 1)}
 TOOL_STARTS = sorted(r[1] / 1e6 for r in RULES if r[0] != EXCLUDE)     # epoch s, one per CIC attack tool
 NOT_ATTACK = {"BENIGN", "MIXED", "EXCLUDE"}
 SLOW_HOLDOUT = "man_if"                 # Datasets Spec §2.3

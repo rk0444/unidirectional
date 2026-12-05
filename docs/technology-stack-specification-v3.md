@@ -19,7 +19,7 @@
 | **Machine learning** | scikit-learn, XGBoost, custom FRE (NumPy + scikit-learn k-means), PyTorch CPU (MLP baseline only), joblib | RFE, DT/RF/XGBoost, FRE hybrid, MLP baseline, model files |
 | **Dashboard** | FastAPI, Uvicorn, WebSockets, vanilla ES6 JavaScript, Chart.js, Tailwind CSS (pre-built) | Alert and telemetry streaming, charts |
 | **Edge environment** | Docker (cgroup limits), optional 1 vCPU / 512 MB VM, optional Raspberry Pi 4, `psutil`, `resource` | Resource-capped execution and measurement |
-| **Testbed & testing** | Docker Compose (internal network), `hping3`, `slowhttptest`, `iperf3`, `tc`, Scapy (test packet crafting), pytest | RoQ/Slowloris trace generation in isolation, unit and integration tests |
+| **Testbed & testing** | Docker Compose (internal network), `hping3`, `nmap` (port-scan traces, testbed only), `slowhttptest`, `iperf3`, `tc`, Scapy (test packet crafting), pytest | RoQ/Slowloris trace generation in isolation, unit and integration tests |
 
 ---
 
@@ -100,7 +100,7 @@
 | :--- | :--- |
 | **1 – Unidirectional features** | libpcap/`pcapy-ng`, `dpkt`, custom `WindowAggregator`, NumPy, Pandas, LycoSTand outputs (ablation) |
 | **2 – False-alarm suppression** | scikit-learn RF, custom FRE (NumPy fuzzy logic + k-means ED), per-destination `deque` decision buffer |
-| **3 – Low-rate attacks** | Burstiness and dispersion features; Zenodo Slowloris traces; isolated Docker testbed with `hping3`, `slowhttptest`, `iperf3`, `tc` |
+| **3 – Low-rate attacks** | Burstiness and dispersion features; Zenodo Slowloris traces; isolated Docker testbed with `hping3`, `nmap`, `slowhttptest`, `iperf3`, `tc` |
 | **4 – Lightweight ML & edge** | scikit-learn (RFECV, DT, RF), XGBoost, PyTorch (MLP baseline), Docker 1-CPU/512 MB cap, `resource`, `psutil`, `perf_counter` |
 | **5 – Dashboard** | FastAPI, Uvicorn, WebSockets, ES6 JavaScript, Chart.js, Tailwind CSS (pre-built) |
 

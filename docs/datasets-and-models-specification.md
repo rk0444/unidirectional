@@ -96,11 +96,32 @@ Public RoQ traces are scarce, so the project generates its own, following the M-
 - **Effect check**: the throughput of the legitimate iperf3 flows is recorded with and without the attack, to confirm that the generated traffic really degrades quality. The literature reports a drop from 176.61 kb/s to 27.65 kb/s at T = 1 s (*as reported*). The project reports its own measured drop.
 - **Hold-out**: one (T, ON) combination (default T = 4 s, ON = 0.1 s) is never used in training.
 
-### 2.5 Edge-IIoTset — optional
+### 2.5 Port-scan traces — generated in the same testbed
+Added in Phase 3 (task 3.3 follow-up, `reports/scan-testbed.md`). All CIC-IDS2017 `PORTSCAN` windows come from one Friday afternoon. Its later part contains a scan style that never occurs in the training split: about 11 packets per second with ACK, PSH and FIN but no SYN, touching 3 ports, probably service probing. Every model missed every such window in validation and test. These traces add scan styles to training. They were designed after seeing that miss, which the reports state. They help with full-speed scans, but not with that probe style, which stays a known limit (`reports/scan-testbed.md`).
+
+- **Isolation:** the same internal network and rules as §2.4. Scans are only ever addressed to the victim (10.10.0.10).
+- **Topology:** the §2.4 victim, router and both sensors, plus one `scanner` container (10.10.0.31) running `nmap` (`testbed/docker-compose.scan.yml`).
+  - The benign clients send web requests only, with no iperf3 upload (`IPERF=0`). A full 10 Mbit/s upload would outnumber the scan packets in almost every window and turn them into `MIXED`.
+  - Datasets: `scan` (victim sensor) and `scanedge` (router sensor). Each is trained with the RoQ view from the same sensor position.
+- **Scan styles** (all `-Pn -n`):
+  - SYN (`-sS -T4`), connect (`-sT -T4`), ACK (`-sA -T4`): top 1,000 ports;
+  - FIN, NULL or Xmas, rotating per round (`-T4`): top 1,000 ports;
+  - version detection (`-sV -T4`): top 100 ports;
+  - UDP (`-sU -T4`): top 100 ports;
+  - slow SYN (`-sS -T2`): top 1,000 ports.
+- **Run design:**
+  - a 120 s benign baseline;
+  - then 10 rounds, each running all 7 styles in shuffled order as 30 s episodes (the scan is repeated within the episode), separated by 20 s benign gaps;
+  - then a 300 s benign tail.
+  As in §2.4, every style lands in the train, validation and test parts of the time split.
+- **Labels:** every packet from the scanner's address is `PORTSCAN`; nothing else uses that address. Windows follow the Design Spec §3.3 majority rule, with no in-episode rule. An in-episode rule (any scanner packet → `PORTSCAN`) was tried and dropped: it did not teach the probe style and lowered validation macro-F1. `scan_episodes.csv` logs each episode's style and times for the reports.
+- **Splits:** as for RoQ, 70 / 10 / 20 by time with a 60 s purge (`src/datasets/splits.py`).
+
+### 2.6 Edge-IIoTset — optional
 - **Source**: Ferrag et al., IEEE Access, 2022. Cite it, and check the number of attack types and features against the paper and download before quoting them.
 - **Use, only if time allows**: run its PCAPs through the window extractor as an extra IoT validation set. The pre-computed CSV features are **not** used for training the window models.
 
-### 2.6 Removed from scope
+### 2.7 Removed from scope
 - **MQTT-IoT-IDS2020**: dropped to keep the 10-week scope realistic. It may be mentioned as future work.
 
 ---
@@ -154,6 +175,7 @@ Gaussian Naive Bayes and LDA (scikit-learn defaults) give a lower bound on perfo
 | LYCOS-IDS2017 flows | Same classes | Corrected flow features | RF, XGBoost | Flow-level baseline, RFE curve, forward-only vs bidirectional |
 | Distributed Slowloris traces | Slow-HTTP (distributed) | 37 window features | RF, XGBoost, FRE | Per-environment recall, cross-environment recall |
 | RoQ testbed traces | RoQ pulsing | 37 window features | DT, RF, XGBoost, FRE, MLP | Recall per (T, ON), held-out configuration recall, detection delay |
+| Port-scan testbed traces | Port scan (7 nmap styles) | 37 window features | DT, RF, XGBoost, FRE, MLP | Extra training data; port-scan recall on CIC-IDS2017 |
 | Edge-IIoTset (optional) | IoT attacks | 37 window features | RF, XGBoost | Extra validation |
 
 ---

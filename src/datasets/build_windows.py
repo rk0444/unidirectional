@@ -9,6 +9,7 @@ Usage (repo root):
   python -m src.datasets.build_windows cic [Monday Tuesday ...]
   python -m src.datasets.build_windows slowloris [emulated lan man_if man_pal]
   python -m src.datasets.build_windows roq [roq roqedge]
+  python -m src.datasets.build_windows scan [scan scanedge]
 """
 import glob
 import os
@@ -20,7 +21,7 @@ import pandas as pd
 from src.capture.parser import parse
 from src.capture.pcap_reader import iter_pcap
 from src.features.window_features import FEATURES, WindowAggregator
-from src.labels import flow_join, roq_labels, slowloris_labels
+from src.labels import flow_join, roq_labels, scan_labels, slowloris_labels
 from src.labels.window_labels import window_label
 
 RAW, OUT = "data/raw", "data/windows"
@@ -117,6 +118,18 @@ def build_roq(view="roq"):
     save(windows(pcap, lambda x: x == roq_labels.VICTIM, roq_labels.packet_label, eps, eps.run_start), view, ROQ_RUN)
 
 
+# Port-scan testbed run (Datasets & Models Spec §2.5), the same two sensor positions as RoQ.
+SCAN_VIEWS = {"scan": "scan_*.pcap", "scanedge": "scanedge_*.pcap"}
+SCAN_RUN = "run1"
+
+
+def build_scan(view="scan"):
+    d = os.path.join(RAW, "scan")
+    pcap = sorted(glob.glob(os.path.join(d, SCAN_VIEWS[view])))[-1]
+    save(windows(pcap, lambda x: x == scan_labels.VICTIM, scan_labels.packet_label, t_min=scan_labels.run_start(d)),
+         view, SCAN_RUN)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     kind, names = sys.argv[1], sys.argv[2:]
@@ -129,3 +142,6 @@ if __name__ == "__main__":
     elif kind == "roq":
         for view in names or list(ROQ_VIEWS):
             build_roq(view)
+    elif kind == "scan":
+        for view in names or list(SCAN_VIEWS):
+            build_scan(view)

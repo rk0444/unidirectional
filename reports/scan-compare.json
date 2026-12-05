@@ -1,0 +1,98 @@
+{
+ "roq RF before": {
+  "macro_f1": 0.9233,
+  "benign_fpr": 0.00157,
+  "recall": {
+   "BENIGN": 1.0,
+   "VOLUMETRIC_DOS": 1.0,
+   "SLOW_HTTP": 1.0,
+   "ROQ": 0.96,
+   "PORTSCAN": 0.62,
+   "BRUTE_FORCE": 0.97
+  }
+ },
+ "roq RF after": {
+  "macro_f1": 0.92,
+  "benign_fpr": 0.0016,
+  "recall": {
+   "BENIGN": 1.0,
+   "VOLUMETRIC_DOS": 1.0,
+   "SLOW_HTTP": 1.0,
+   "ROQ": 0.97,
+   "PORTSCAN": 0.59,
+   "BRUTE_FORCE": 0.97
+  }
+ },
+ "roq XGB before": {
+  "macro_f1": 0.9302,
+  "benign_fpr": 0.00129,
+  "recall": {
+   "BENIGN": 1.0,
+   "VOLUMETRIC_DOS": 1.0,
+   "SLOW_HTTP": 1.0,
+   "ROQ": 0.96,
+   "PORTSCAN": 0.62,
+   "BRUTE_FORCE": 0.99
+  }
+ },
+ "roq XGB after": {
+  "macro_f1": 0.9407,
+  "benign_fpr": 0.00131,
+  "recall": {
+   "BENIGN": 1.0,
+   "VOLUMETRIC_DOS": 1.0,
+   "SLOW_HTTP": 1.0,
+   "ROQ": 0.96,
+   "PORTSCAN": 0.7,
+   "BRUTE_FORCE": 1.0
+  }
+ },
+ "roqedge RF before": {
+  "macro_f1": 0.939,
+  "benign_fpr": 0.00129,
+  "recall": {
+   "BENIGN": 1.0,
+   "VOLUMETRIC_DOS": 1.0,
+   "SLOW_HTTP": 1.0,
+   "ROQ": 0.98,
+   "PORTSCAN": 0.62,
+   "BRUTE_FORCE": 0.99
+  }
+ },
+ "roqedge RF after": {
+  "macro_f1": 0.9357,
+  "benign_fpr": 0.00131,
+  "recall": {
+   "BENIGN": 1.0,
+   "VOLUMETRIC_DOS": 1.0,
+   "SLOW_HTTP": 1.0,
+   "ROQ": 0.98,
+   "PORTSCAN": 0.62,
+   "BRUTE_FORCE": 0.99
+  }
+ },
+ "roqedge XGB before": {
+  "macro_f1": 0.9476,
+  "benign_fpr": 0.00085,
+  "recall": {
+   "BENIGN": 1.0,
+   "VOLUMETRIC_DOS": 1.0,
+   "SLOW_HTTP": 1.0,
+   "ROQ": 0.98,
+   "PORTSCAN": 0.7,
+   "BRUTE_FORCE": 1.0
+  }
+ },
+ "roqedge XGB after": {
+  "macro_f1": 0.9507,
+  "benign_fpr": 0.00082,
+  "recall": {
+   "BENIGN": 1.0,
+   "VOLUMETRIC_DOS": 1.0,
+   "SLOW_HTTP": 1.0,
+   "ROQ": 0.98,
+   "PORTSCAN": 0.7,
+   "BRUTE_FORCE": 1.0
+  }
+ }
+}

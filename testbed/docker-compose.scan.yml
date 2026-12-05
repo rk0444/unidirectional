@@ -1,0 +1,21 @@
+# Port-scan scenario (Datasets & Models Spec §2.5), layered on docker-compose.yml: same internal network,
+# same victim, router and sensors. Start only the services named in testbed/README.md (no RoQ attackers).
+# Clients send web requests only (IPERF=0): a 10 Mbit/s upload would bury the small scan windows.
+services:
+  client1:
+    environment: {IPERF: "0"}
+  client2:
+    environment: {IPERF: "0"}
+  capture:
+    command: ["/tb/capture.sh", "scan"]
+  capture_edge:
+    command: ["/tb/capture.sh", "scanedge", "ip and dst host 10.10.0.10"]
+  scanner:
+    build: .
+    image: roq-testbed
+    cap_add: [NET_ADMIN, NET_RAW]
+    command: /tb/scanner.sh
+    depends_on: [victim, router]
+    volumes: ["../data/raw/scan:/captures"]  # writes the episode log
+    networks:
+      testbed: {ipv4_address: 10.10.0.31}

@@ -31,8 +31,11 @@ def models():
     }
 
 
+SCAN_VIEW = {"roq": "scan", "roqedge": "scanedge"}     # the port-scan run seen from the same sensor position
+
+
 def windows(view):
-    df = pd.concat([load(s) for s in ("cic", "slowloris", view)], ignore_index=True)
+    df = pd.concat([load(s) for s in ("cic", "slowloris", view, SCAN_VIEW[view])], ignore_index=True)
     df = df[df["label"].isin(CLASSES)].reset_index(drop=True)
     df["y"] = df["label"].map(CLASSES.index)
     return df

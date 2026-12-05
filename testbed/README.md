@@ -53,3 +53,21 @@ Each attacker logs its actual bursts to `data/raw/roq/bursts_attacker<N>.csv`. A
 python -m testbed.throughput data/raw/roq/<capture>.pcap data/raw/roq
 ```
 Measures iperf3 goodput at the victim per (T, ON), against the no-attack seconds.
+
+## Port-scan run (Datasets & Models Spec §2.5)
+The same network, victim, router and sensors, plus a `scanner` container (10.10.0.31) running `nmap` against the victim only. There are no RoQ attackers, and the clients send web requests only (`IPERF=0`).
+```
+C="docker compose -f docker-compose.yml -f docker-compose.scan.yml"
+$C down -v -t 2
+$C up -d --build router victim capture capture_edge client1 client2 scanner
+# about 65 min later the scanner logs "scanner: done":
+$C stop -t 10 capture capture_edge
+$C logs capture capture_edge | grep packets                   # "0 packets dropped by kernel"
+docker run --rm -v testbed_pcap:/pcap -v <repo>/data/raw/scan:/out roq-testbed sh -c 'cp /pcap/*.pcap /out/'
+$C down -t 2
+```
+`scanner.sh` runs:
+- a 120 s baseline;
+- then 10 rounds of the 7 scan styles in shuffled order (30 s episodes, 20 s gaps);
+- then a 300 s tail.
+It logs each episode to `data/raw/scan/scan_episodes.csv`. Override the defaults with `-e ROUNDS=… -e EPISODE=… -e GAP=… -e BASELINE=… -e TAIL=…`. Every packet from the scanner is labelled `PORTSCAN` (`src/labels/scan_labels.py`).
