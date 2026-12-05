@@ -1,0 +1,40 @@
+
+# roq: chosen k = 12
+## A. Balancing (baseline settings, CV macro-F1 mean ± sd)
+  DT  chosen weights 0.8701 ± 0.0294  (10 s)
+  DT  chosen smote   0.8649 ± 0.0348  (21 s)
+  DT  chosen none    0.8692 ± 0.0464  (12 s)
+  RF  chosen weights 0.9212 ± 0.0326  (100 s)
+  RF  chosen smote   0.9241 ± 0.0473  (143 s)
+  RF  chosen none    0.9174 ± 0.0341  (106 s)
+  XGB chosen weights 0.9193 ± 0.0365  (68 s)
+  XGB chosen smote   0.9177 ± 0.0429  (114 s)
+  XGB chosen none    0.9001 ± 0.0322  (83 s)
+  XGB k20    weights 0.9338 ± 0.0427  (85 s)
+  XGB k20    smote   0.9378 ± 0.0388  (114 s)
+  XGB k20    none    0.9153 ± 0.0330  (78 s)
+## B. Tuning
+  DT: weights, k = 12, best {'min_samples_leaf': 1, 'max_depth': None}: CV 0.8701 (baseline 0.8701); val macro-F1 0.8764, benign FPR 0.0013, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.99, 'SLOW_HTTP': 0.98, 'ROQ': 0.79, 'PORTSCAN': 0.51, 'BRUTE_FORCE': 0.94} (84 s)
+  RF: smote, k = 12, best {'n_estimators': 200, 'min_samples_leaf': 1, 'max_depth': None}: CV 0.9223 (baseline 0.9241); val macro-F1 0.9233, benign FPR 0.0016, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 1.0, 'SLOW_HTTP': 1.0, 'ROQ': 0.96, 'PORTSCAN': 0.62, 'BRUTE_FORCE': 0.97} (2095 s)
+  XGB: smote, k = 20, best {'n_estimators': 200, 'max_depth': 3, 'learning_rate': 0.2}: CV 0.9325 (baseline 0.9378); val macro-F1 0.9302, benign FPR 0.0013, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 1.0, 'SLOW_HTTP': 1.0, 'ROQ': 0.96, 'PORTSCAN': 0.62, 'BRUTE_FORCE': 0.99} (2343 s)
+     trees used after early stopping: 196
+
+# roqedge: chosen k = 16
+## A. Balancing (baseline settings, CV macro-F1 mean ± sd)
+  DT  chosen weights 0.8992 ± 0.0284  (12 s)
+  DT  chosen smote   0.8861 ± 0.0363  (27 s)
+  DT  chosen none    0.8951 ± 0.0143  (16 s)
+  RF  chosen weights 0.9331 ± 0.0368  (110 s)
+  RF  chosen smote   0.9396 ± 0.0426  (162 s)
+  RF  chosen none    0.9349 ± 0.0386  (128 s)
+  XGB chosen weights 0.9353 ± 0.0450  (70 s)
+  XGB chosen smote   0.9365 ± 0.0478  (107 s)
+  XGB chosen none    0.9241 ± 0.0380  (68 s)
+  XGB k20    weights 0.9422 ± 0.0430  (75 s)
+  XGB k20    smote   0.9459 ± 0.0432  (109 s)
+  XGB k20    none    0.9239 ± 0.0419  (72 s)
+## B. Tuning
+  DT: weights, k = 16, best {'min_samples_leaf': 1, 'max_depth': None}: CV 0.8992 (baseline 0.8992); val macro-F1 0.8882, benign FPR 0.0009, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 1.0, 'SLOW_HTTP': 0.97, 'ROQ': 0.9, 'PORTSCAN': 0.41, 'BRUTE_FORCE': 0.97} (97 s)
+  RF: smote, k = 16, best {'n_estimators': 100, 'min_samples_leaf': 1, 'max_depth': 12}: CV 0.9392 (baseline 0.9396); val macro-F1 0.9390, benign FPR 0.0013, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 1.0, 'SLOW_HTTP': 1.0, 'ROQ': 0.98, 'PORTSCAN': 0.62, 'BRUTE_FORCE': 0.99} (2023 s)
+  XGB: smote, k = 20, best {'n_estimators': 400, 'max_depth': 3, 'learning_rate': 0.1}: CV 0.9420 (baseline 0.9459); val macro-F1 0.9476, benign FPR 0.0008, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 1.0, 'SLOW_HTTP': 1.0, 'ROQ': 0.98, 'PORTSCAN': 0.7, 'BRUTE_FORCE': 1.0} (1982 s)
+     trees used after early stopping: 347
