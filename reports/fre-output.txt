@@ -1,0 +1,18 @@
+
+# roq: k = 12, RF {'n_estimators': 200, 'min_samples_leaf': 1, 'max_depth': None}, train 394,890, val 43,507
+  rf                     val macro-F1 0.9181, benign FPR 0.0009, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.99, 'SLOW_HTTP': 1.0, 'ROQ': 0.91, 'PORTSCAN': 0.49, 'BRUTE_FORCE': 0.96}
+  fuzzy                  val macro-F1 0.8978, benign FPR 0.0007, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.99, 'SLOW_HTTP': 1.0, 'ROQ': 0.91, 'PORTSCAN': 0.35, 'BRUTE_FORCE': 0.97}
+  s_fuzzy on val: mean benign 0.397, attack 0.479; corners E/V/B [[0.0, 0.0, 0.364, 0.742, 1.0, 1.0], [0.301, 0.477, 0.699, 0.954, 1.398, 3.983], [0.0, 1.225, 1.753, 2.291, 3.0, 3.0]]
+  fre alpha=0.25         val macro-F1 0.9069, benign FPR 0.0016, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.97, 'SLOW_HTTP': 1.0, 'ROQ': 0.95, 'PORTSCAN': 0.51, 'BRUTE_FORCE': 0.97}; ambiguous 47.90%
+  fre alpha=0.5          val macro-F1 0.9037, benign FPR 0.0009, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.97, 'SLOW_HTTP': 1.0, 'ROQ': 0.94, 'PORTSCAN': 0.43, 'BRUTE_FORCE': 0.97}; ambiguous 47.90%
+  fre alpha=0.75         val macro-F1 0.8988, benign FPR 0.0008, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.99, 'SLOW_HTTP': 1.0, 'ROQ': 0.93, 'PORTSCAN': 0.35, 'BRUTE_FORCE': 0.97}; ambiguous 47.90%
+  saved models/fre_roq.joblib with alpha = 0.25
+
+# roqedge: k = 16, RF {'n_estimators': 100, 'min_samples_leaf': 1, 'max_depth': 12}, train 394,890, val 43,507
+  rf                     val macro-F1 0.8925, benign FPR 0.0023, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.99, 'SLOW_HTTP': 1.0, 'ROQ': 0.98, 'PORTSCAN': 0.57, 'BRUTE_FORCE': 1.0}
+  fuzzy                  val macro-F1 0.9228, benign FPR 0.0016, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.99, 'SLOW_HTTP': 1.0, 'ROQ': 0.98, 'PORTSCAN': 0.57, 'BRUTE_FORCE': 1.0}
+  s_fuzzy on val: mean benign 0.398, attack 0.503; corners E/V/B [[0.0, 0.0, 0.369, 0.742, 1.0, 1.0], [0.301, 0.477, 0.699, 0.954, 1.398, 4.03], [0.0, 1.225, 1.753, 2.291, 3.0, 3.0]]
+  fre alpha=0.25         val macro-F1 0.9161, benign FPR 0.0019, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.97, 'SLOW_HTTP': 1.0, 'ROQ': 0.98, 'PORTSCAN': 0.57, 'BRUTE_FORCE': 1.0}; ambiguous 25.06%
+  fre alpha=0.5          val macro-F1 0.9224, benign FPR 0.0016, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.97, 'SLOW_HTTP': 1.0, 'ROQ': 0.98, 'PORTSCAN': 0.57, 'BRUTE_FORCE': 1.0}; ambiguous 25.06%
+  fre alpha=0.75         val macro-F1 0.9240, benign FPR 0.0015, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.99, 'SLOW_HTTP': 1.0, 'ROQ': 0.98, 'PORTSCAN': 0.57, 'BRUTE_FORCE': 1.0}; ambiguous 25.06%
+  saved models/fre_roqedge.joblib with alpha = 0.75

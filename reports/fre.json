@@ -1,0 +1,226 @@
+{
+ "roq": {
+  "features": [
+   "len_mean",
+   "ctx10_small_psh_ratio",
+   "syn_only_ratio",
+   "ctx10_cnt_syn",
+   "ctx10_distinct_5tuples",
+   "bin_large",
+   "ctx10_cnt_rst",
+   "byte_count",
+   "ctx5_subbin_cv",
+   "ctx10_pkt_count",
+   "small_psh_ratio",
+   "cnt_psh"
+  ],
+  "rf_params": {
+   "n_estimators": 200,
+   "min_samples_leaf": 1,
+   "max_depth": null
+  },
+  "alpha": 0.25,
+  "corners": [
+   [
+    0.0,
+    0.0,
+    0.36377,
+    0.7421,
+    1.0,
+    1.0
+   ],
+   [
+    0.30103,
+    0.47712,
+    0.69897,
+    0.95424,
+    1.39794,
+    3.98336
+   ],
+   [
+    0.0,
+    1.22474,
+    1.7533,
+    2.29129,
+    3.0,
+    3.0
+   ]
+  ],
+  "ablation": {
+   "rf": {
+    "val_macro_f1": 0.9181,
+    "val_benign_fpr": 0.00087,
+    "val_recall": {
+     "BENIGN": 1.0,
+     "VOLUMETRIC_DOS": 0.99,
+     "SLOW_HTTP": 1.0,
+     "ROQ": 0.91,
+     "PORTSCAN": 0.49,
+     "BRUTE_FORCE": 0.96
+    }
+   },
+   "fuzzy": {
+    "val_macro_f1": 0.8978,
+    "val_benign_fpr": 0.00068,
+    "val_recall": {
+     "BENIGN": 1.0,
+     "VOLUMETRIC_DOS": 0.99,
+     "SLOW_HTTP": 1.0,
+     "ROQ": 0.91,
+     "PORTSCAN": 0.35,
+     "BRUTE_FORCE": 0.97
+    }
+   },
+   "fre alpha=0.25": {
+    "val_macro_f1": 0.9069,
+    "val_benign_fpr": 0.00164,
+    "val_recall": {
+     "BENIGN": 1.0,
+     "VOLUMETRIC_DOS": 0.97,
+     "SLOW_HTTP": 1.0,
+     "ROQ": 0.95,
+     "PORTSCAN": 0.51,
+     "BRUTE_FORCE": 0.97
+    }
+   },
+   "fre alpha=0.5": {
+    "val_macro_f1": 0.9037,
+    "val_benign_fpr": 0.00092,
+    "val_recall": {
+     "BENIGN": 1.0,
+     "VOLUMETRIC_DOS": 0.97,
+     "SLOW_HTTP": 1.0,
+     "ROQ": 0.94,
+     "PORTSCAN": 0.43,
+     "BRUTE_FORCE": 0.97
+    }
+   },
+   "fre alpha=0.75": {
+    "val_macro_f1": 0.8988,
+    "val_benign_fpr": 0.00082,
+    "val_recall": {
+     "BENIGN": 1.0,
+     "VOLUMETRIC_DOS": 0.99,
+     "SLOW_HTTP": 1.0,
+     "ROQ": 0.93,
+     "PORTSCAN": 0.35,
+     "BRUTE_FORCE": 0.97
+    }
+   }
+  }
+ },
+ "roqedge": {
+  "features": [
+   "len_mean",
+   "ctx10_distinct_5tuples",
+   "syn_only_ratio",
+   "byte_count",
+   "ctx10_small_psh_ratio",
+   "ctx10_cnt_syn",
+   "ctx10_cnt_rst",
+   "bin_large",
+   "ctx10_pkt_count",
+   "cnt_psh",
+   "small_psh_ratio",
+   "distinct_src_ports",
+   "cnt_ack",
+   "ctx5_subbin_cv",
+   "h_dstport_norm",
+   "len_var"
+  ],
+  "rf_params": {
+   "n_estimators": 100,
+   "min_samples_leaf": 1,
+   "max_depth": 12
+  },
+  "alpha": 0.75,
+  "corners": [
+   [
+    0.0,
+    0.0,
+    0.36931,
+    0.7421,
+    1.0,
+    1.0
+   ],
+   [
+    0.30103,
+    0.47712,
+    0.69897,
+    0.95424,
+    1.39794,
+    4.03015
+   ],
+   [
+    0.0,
+    1.22474,
+    1.7533,
+    2.29129,
+    3.0,
+    3.0
+   ]
+  ],
+  "ablation": {
+   "rf": {
+    "val_macro_f1": 0.8925,
+    "val_benign_fpr": 0.00225,
+    "val_recall": {
+     "BENIGN": 1.0,
+     "VOLUMETRIC_DOS": 0.99,
+     "SLOW_HTTP": 1.0,
+     "ROQ": 0.98,
+     "PORTSCAN": 0.57,
+     "BRUTE_FORCE": 1.0
+    }
+   },
+   "fuzzy": {
+    "val_macro_f1": 0.9228,
+    "val_benign_fpr": 0.00157,
+    "val_recall": {
+     "BENIGN": 1.0,
+     "VOLUMETRIC_DOS": 0.99,
+     "SLOW_HTTP": 1.0,
+     "ROQ": 0.98,
+     "PORTSCAN": 0.57,
+     "BRUTE_FORCE": 1.0
+    }
+   },
+   "fre alpha=0.25": {
+    "val_macro_f1": 0.9161,
+    "val_benign_fpr": 0.00185,
+    "val_recall": {
+     "BENIGN": 1.0,
+     "VOLUMETRIC_DOS": 0.97,
+     "SLOW_HTTP": 1.0,
+     "ROQ": 0.98,
+     "PORTSCAN": 0.57,
+     "BRUTE_FORCE": 1.0
+    }
+   },
+   "fre alpha=0.5": {
+    "val_macro_f1": 0.9224,
+    "val_benign_fpr": 0.00157,
+    "val_recall": {
+     "BENIGN": 1.0,
+     "VOLUMETRIC_DOS": 0.97,
+     "SLOW_HTTP": 1.0,
+     "ROQ": 0.98,
+     "PORTSCAN": 0.57,
+     "BRUTE_FORCE": 1.0
+    }
+   },
+   "fre alpha=0.75": {
+    "val_macro_f1": 0.924,
+    "val_benign_fpr": 0.00155,
+    "val_recall": {
+     "BENIGN": 1.0,
+     "VOLUMETRIC_DOS": 0.99,
+     "SLOW_HTTP": 1.0,
+     "ROQ": 0.98,
+     "PORTSCAN": 0.57,
+     "BRUTE_FORCE": 1.0
+    }
+   }
+  }
+ }
+}
