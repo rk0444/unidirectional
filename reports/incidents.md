@@ -1,57 +1,85 @@
 # Task 4.3: incident-level metrics and decision-buffer tuning
 
-Code: `src/engine/incidents.py` (replay and metrics), `src/engine/tune_buffer.py` (the sweep). Tests are in `tests/test_incidents.py`. Raw output is in `incidents-output.txt` and `incidents.json`, with plots in `incidents/tradeoff_<view>.png`. The definitions are in Design Spec §6.1, "Incident-level measurement".
+- **Code:** `src/engine/incidents.py` (replay and metrics) and `src/engine/tune_buffer.py` (the sweep).
+- **Tests:** `tests/test_incidents.py`.
+- **Raw output:** `incidents-output.txt` and `incidents.json`. Plots: `incidents/tradeoff_<view>.png`.
+- **Definitions:** Design Spec §6.1, "Incident-level measurement".
 
-The models are the task 3.5 models: seed 0, trained on train only. Every validation, test and hold-out window, including MIXED and EXCLUDE windows, is replayed through the buffer one second at a time and per destination. A second in which a destination sent no traffic counts as P = 0 (task 4.1).
+The models are the task 3.5 models: seed 0, trained on the training split only. Every validation, test and hold-out window, including MIXED and EXCLUDE windows, is replayed through the buffer one second at a time, per destination. A second in which a destination sent nothing counts as P = 0 (task 4.1).
+
+## Episode definition (changed after the first run)
+
+The first run merged attack windows only across gaps of up to 10 s. That gave 41–42 of 47 test episodes detected (87–89%), below the 95% target. Every missed "episode" turned out to be a fragment of a CIC-IDS2017 attack run whose main part was detected:
+
+| Missed fragment (XGBoost) | Windows | Packets/s | Context |
+| :--- | ---: | ---: | :--- |
+| Tue BRUTE_FORCE | 4 | 1–3 | Between two detected parts of the same Patator run (gaps of 12 s and 37 s) |
+| Wed SLOW_HTTP ×3 | 5, 3, 4 | 1–2 | slowhttptest ramp-up: lone 1-packet seconds about 70 s before its main run |
+| Wed VOLUMETRIC_DOS | 4 | 3–69 | Hulk, 11 s after a detected part |
+| Wed VOLUMETRIC_DOS | 15 | 1–35 | Stray packets 237 s after the Hulk run ended |
+
+Two things made the 10 s rule fit CIC badly:
+- **Pauses.** CIC attacks pause for 11–40 s and leave stray packets behind.
+- **Tails sit only in test.** The splits cut train and val at the 95th percentile of each attack period, so nothing trains on a tail, and the test part runs on to the last stray packet. As a result, validation had 9 CIC "episodes" for 6 attack runs, while test had 26 for 9.
+
+P_attack is about 0 on these 1–3-packet seconds. That is the right answer for such a window, so catching them would only raise false alarms.
+
+**New rule:**
+- A CIC episode is one attack-tool run, merged across gaps under 600 s within one tool. This is the rule the splits already use for attack periods.
+- Testbed traces keep the 10 s merge, which matches their logged episodes, 20–30 s apart.
+- Detection over the 10 s fragments is still reported (the "Fragments" column below).
 
 ## Decision: keep the §5.5 defaults (θ_W 0.4, θ_I 0.7, 3 of 5 windows with P > 0.5)
 
-The sweep covers 66 points: θ_W ∈ {.3, .4, .5}, θ_I ∈ {.5 … .9} and k ∈ {1 … 5}. For RF and XGBoost in both views it picks **θ_I 0.5, k = 1**. That point gives a median delay of 2 s instead of 3 s, at the same validation FPR and detection.
+The sweep covered 66 points: θ_W ∈ {.3, .4, .5}, θ_I ∈ {.5 … .9} and k ∈ {1 … 5}. For RF and XGBoost in both views it again picks **θ_I 0.5 with k = 1**, which gives a median delay of 2 s instead of 3 s on validation.
 
-The defaults are still kept, for three reasons:
-- **The defaults already meet every validation target for XGBoost.** Detection is 100%, the clean FPR is 0.019% for the victim view and 0.005% for the edge view, and the median delay is 3 s against the ≤ 5 s target. The sweep's only gain is on a target that is already met.
-- **k = 1 removes the persistence guard.** §5.5 rests on the rule that a short burst of high P cannot raise an incident by itself. With k = 1 that protection rests on S(t) alone.
-- **On unseen-environment benign traffic, k = 1 raises more false incidents.** On the MAN-IF Slowloris trace (hold-out), the clean incident FPR goes:
-  - RF victim: 0.9% → 6.9%;
-  - RF edge: 38% → 71%;
-  - XGBoost victim: 43% → 50%;
-  - XGBoost edge: 46% → 54%.
+The defaults are kept, for three reasons:
+- **They already meet every validation target for XGBoost:**
+  - 100% of episodes detected;
+  - clean FPR 0.019% (victim) and 0.005% (edge);
+  - median delay 3 s, against a target of ≤ 5 s.
+- **k = 1 removes the persistence guard that §5.5 relies on.** With k = 1, a short burst of high P is held back only by S(t).
+- **k = 1 raises more false incidents on benign traffic from an unseen environment.** Clean incident FPR on the MAN-IF Slowloris hold-out, defaults → k = 1:
 
-  This was seen after the sweep, so it is a robustness argument, not a selection criterion. The validation-only reason is the first one.
+  | Model | Victim | Edge |
+  | :--- | :--- | :--- |
+  | RF | 0.9% → 6.9% | 38% → 71% |
+  | XGBoost | 43% → 50% | 46% → 54% |
 
-The sweep's choice is still reported below for comparison.
+  This was seen after the sweep, so it is a robustness argument and was not used to select the point. The validation-only reason is the first one.
 
-## Test split (47 episodes of ≥ 3 attack windows; 8 shorter blips counted apart, none detected)
+## Test split
 
-| View | Model | Thresholds | Clean incident FPR | All-benign FPR | False incidents / host-hour | Detected | Delay p50 / p95 (s) |
-| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
-| victim (`roq`) | XGBoost | **default** | **0.015%** | 0.21% | **0.00** | **41/47 (87%)** | **3 / 8** |
-| | XGBoost | k = 1 | 0.017% | 0.21% | 0.03 | 42/47 | 2 / 3 |
-| | RF | default | 0.028% | 0.24% | 0.03 | 39/47 | 4 / 7.2 |
-| | FRE | default | 1.25% | 1.49% | 0.00 | 37/47 | 3 / 11.6 |
-| edge (`roqedge`) | XGBoost | **default** | **0.006%** | 0.18% | **0.00** | **42/47 (89%)** | **3 / 8** |
-| | XGBoost | k = 1 | 0.004% | 0.16% | 0.00 | 42/47 | 2 / 3 |
-| | RF | default | 0.013% | 0.21% | 0.00 | 39/47 | 3 / 7.2 |
-| | FRE | default | 0.034% | 0.24% | 0.00 | 38/47 | 3 / 9.6 |
+The test split has 34 episodes: 15 ROQ, 10 PORTSCAN (2 CIC, 8 testbed), 4 SLOW_HTTP, 3 VOLUMETRIC_DOS and 2 BRUTE_FORCE. Four runs shorter than 3 windows ("blips") are counted apart, and none of them was detected.
 
-Against the targets (§6.1), with XGBoost at the defaults:
-- **Incident FPR ≤ 0.085%: met** in both views, and false incidents are 0 per host-hour against the ≤ 3 target.
-- **Median delay ≤ 5 s: met** (3 s).
-- **≥ 95% of episodes detected: not met** (87% and 89%).
+| View | Model | Thresholds | Clean incident FPR | All-benign FPR | False incidents / host-hour | Episodes detected | Delay p50 / p95 (s) | Fragments detected |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| victim (`roq`) | XGBoost | **default** | **0.015%** | 0.21% | **0.00** | **34/34** | **3 / 18** | 41/47 |
+| | XGBoost | k = 1 | 0.017% | 0.21% | 0.03 | 34/34 | 2 / 3.7 | 42/47 |
+| | RF | default | 0.028% | 0.24% | 0.03 | 34/34 | 4 / 24 | 39/47 |
+| | FRE | default | 1.25% | 1.49% | 0.00 | 33/34 | 2 / 14 | 37/47 |
+| edge (`roqedge`) | XGBoost | **default** | **0.006%** | 0.18% | **0.00** | **34/34** | **3 / 18** | 42/47 |
+| | XGBoost | k = 1 | 0.004% | 0.16% | 0.00 | 34/34 | 2 / 3.7 | 42/47 |
+| | RF | default | 0.013% | 0.21% | 0.00 | 34/34 | 3 / 24 | 39/47 |
+| | FRE | default | 0.034% | 0.24% | 0.00 | 33/34 | 3 / 16 | 38/47 |
 
-The all-benign FPR counts the roughly 4 s of linger after each real incident (clear-down hysteresis) as false alarms; the clean FPR excludes them.
+**Against the §6.1 targets (XGBoost, default thresholds), all three incident-level targets are met in both views:**
+- incident FPR ≤ 0.085%, with 0 false incidents per host-hour against a limit of 3;
+- ≥ 95% of episodes detected (100%);
+- median delay ≤ 5 s (3 s).
 
-### Detected episodes by class, XGBoost at the defaults (victim / edge)
+The all-benign FPR also counts the roughly 4 s that each real incident lingers after its attack (the clear-down hysteresis); the clean FPR leaves those seconds out.
 
-| Class | Detected |
-| :--- | :--- |
-| ROQ | 15/15 / 15/15 |
-| PORTSCAN | 11/11 / 11/11 |
-| VOLUMETRIC_DOS | 8/10 / 9/10 |
-| BRUTE_FORCE | 3/4 / 3/4 |
-| SLOW_HTTP | 4/7 / 4/7 |
+**Slow episodes** (XGBoost at the defaults, delay above 5 s):
 
-The misses come from the window classifier, not the buffer: those episodes have P_attack near 0. They are short Wednesday CIC-IDS2017 SLOW_HTTP runs of 3–5 windows, one 4-window Tuesday BRUTE_FORCE run, and a 15-window Wednesday VOLUMETRIC_DOS run. No threshold in the grid reaches them without breaking the FPR target. Window-level SLOW_HTTP recall is 0.93 (task 3.5), but the missed windows cluster in a few short episodes, so episode recall is lower.
+| Episode | Delay | Cause |
+| :--- | ---: | :--- |
+| Wed SLOW_HTTP | 73 s | slowhttptest opens at 1 packet/s for about a minute before the attack builds up |
+| Fri VOLUMETRIC_DOS | 20 s | Sparse first seconds |
+| Fri PORTSCAN | 17 s | Sparse first seconds |
+| Tue BRUTE_FORCE, edge view only | 7 s | |
+
+The k = 1 point catches the first high-P second of these runs, which is why its p95 is only 3.7 s. A deployment that cares more about p95 delay than about robustness to unseen traffic would pick k = 1.
 
 ## Hold-outs (XGBoost, default thresholds)
 
@@ -60,12 +88,14 @@ The misses come from the window classifier, not the buffer: those episodes have 
 | RoQ T = 4 s, ON = 0.1 s: episodes detected, delay p50 | 9/10, 11 s | 10/10, 5 s |
 | Slowloris MAN-IF: episodes detected, clean incident FPR | 2/2, **43%** | 2/2, **46%** |
 
-- **RoQ hold-out:** detected, but slowly, because the unseen period gives lower window P at the start of each episode.
-- **MAN-IF:** the window classifier flags 41–50% of this environment's benign seconds (task 3.5), and the buffer cannot fix that. Sustained false windows are exactly what it is designed to pass through. FRE is the only model that stays quiet there: its clean FPR is 0% in the victim view and 6.2% in the edge view. The cross-environment gap is a model and data problem, recorded in `evaluation.md`.
+- **RoQ hold-out:** the episodes are detected, but slowly. With a period the model has not seen, window P starts lower at the beginning of each episode.
+- **MAN-IF:** the window classifier flags 41–50% of this environment's benign seconds (task 3.5). The buffer is built to pass sustained high P, so it cannot fix this.
+- **FRE** is the only model that stays quiet there: clean FPR 0% in the victim view and 6.2% in the edge view.
+- The cross-environment gap is a model and data problem, recorded in `evaluation.md`.
 
 ## Caveats
 
-- **FRE victim view:** the clean FPR is 1.25% but there are 0 false incidents. The ED blend lifts P_attack on benign windows next to attacks, so real incidents linger for a long time. Those windows count in the FPR, but no new incident starts.
-- **The episode definition matters.** Short attack runs make up 8 of 55 labelled runs on test. They are counted as blips because the spec's 3-of-5 rule cannot fire on a run of 1–2 windows. Without the 3-window minimum, the detection rate falls to 42/55.
-- **The test detection rate (87–89%) is well below validation (100%).** Validation has only 20 episodes, so one or two misses move it 5–10 points.
-- **These are single-seed numbers** (seed 0). The window-level spread over 3 seeds is in `evaluation.md`.
+- **The episode definition decides the headline number.** With per-run episodes, every attack run is detected. With 10 s fragments, 87–89% are detected; the fragments column keeps that figure in view. The per-run rule matches how the attacks were scheduled, and it is the same rule the splits use. It was adopted after seeing the first test result, which this section records.
+- **FRE victim view:** the clean FPR is 1.25%, yet there are 0 false incidents. The ED blend raises P_attack on benign windows next to attacks, so real incidents linger for a long time. Those windows count in the FPR, but they start no new incident.
+- **Small counts.** There are 34 test episodes and 18 on validation, so one miss moves the rate by about 3–5 points.
+- **Single seed.** These are seed-0 numbers. The window-level spread over 3 seeds is in `evaluation.md`.

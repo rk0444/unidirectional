@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 
+from src.datasets.splits import TOOL_STARTS
 from src.engine.incidents import episodes, metrics, replay
 
 
@@ -37,6 +38,22 @@ def test_episodes_merge_short_gaps_only():
     df = frame(["PORTSCAN"] * 3 + ["BENIGN"] * 5 + ["PORTSCAN"] * 3 + ["BENIGN"] * 15 + ["PORTSCAN"] * 2)
     e = episodes(df)
     assert list(e["start"]) == [0, 26] and list(e["end"]) == [10, 27] and list(e["windows"]) == [6, 2]
+
+
+def test_cic_episode_is_one_tool_run_and_fragments_are_kept_apart():
+    t0 = TOOL_STARTS[3] + 100                                    # inside one CIC tool's run
+    df = frame(["SLOW_HTTP"] * 5 + ["BENIGN"] * 30 + ["SLOW_HTTP"] * 5, start=t0, source="cic")
+    assert list(episodes(df)["windows"]) == [10]
+    p = np.r_[np.full(5, 0.05), np.full(30, 0.05), np.full(5, 0.95)]
+    m = metrics(df, replay(df, p))
+    assert m["episodes"] == 1 and m["detected"] == 1 and m["delay_p50"] == 38
+    assert m["fragments"] == 2 and m["fragments_detected"] == 1
+
+
+def test_cic_runs_of_different_tools_stay_apart():
+    t0 = TOOL_STARTS[3] - 5
+    df = frame(["SLOW_HTTP"] * 10, start=t0, source="cic")
+    assert list(episodes(df)["windows"]) == [5, 5]
 
 
 def test_blips_are_counted_apart_from_episodes():
