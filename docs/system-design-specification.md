@@ -273,6 +273,15 @@ While fewer than 5 windows are available (warm-up), the available weights are re
 
 Accuracy is reported for completeness but is **not** a headline metric, because the data is heavily imbalanced towards BENIGN.
 
+**Incident-level measurement (task 4.3; code in `src/engine/incidents.py`)**
+- **Replay.** Window P_attack = 1 − P(BENIGN) is replayed through one buffer bank per capture and split, in time order, including MIXED and EXCLUDE windows (the live sensor sees them too). Metrics count labelled windows only.
+- **Incident FPR.** The share of BENIGN windows whose destination is in INCIDENT. Every true incident lingers about 4 s after its attack because of the clear-down hysteresis. The target is therefore checked on **clean** BENIGN windows: those with no attack or MIXED window of the same destination in the 10 s before them. The FPR over all BENIGN windows is reported next to it.
+- **Attack episode.** The attack windows of one class and destination, merged across gaps of at most 10 s, with at least 3 attack windows. Shorter runs ("blips") cannot raise an incident under the 3-of-5 persistence rule; they are reported separately. An episode is detected if its destination is in INCIDENT at any window from its start to 5 s after its end.
+- **Delay.** End of the first INCIDENT window minus the episode start, in whole seconds. For selection, missed episodes count as an infinite delay.
+- **False incident.** A run of INCIDENT windows of one destination with no attack or MIXED window of that destination from 10 s before the run to its end. Per host-hour = false incidents / (BENIGN windows / 3600).
+- **Threshold tuning.** θ_W ∈ {0.3, 0.4, 0.5}, θ_I ∈ {0.5, …, 0.9} and the persistence count k ∈ {1, …, 5} (θ_W ≤ θ_I) are swept on the validation split. The chosen point has a clean incident FPR ≤ 0.085% and the lowest median delay, then the highest detection rate, then the lowest FPR. It is scored once on test and on the hold-outs, next to the defaults of §5.5.
+- **Deployed operating point.** The §5.5 defaults are kept when they already meet every validation target. They do for XGBoost: 100% of validation episodes detected, clean FPR ≤ 0.02%, median delay 3 s. The sweep's point, persistence k = 1, is 1 s faster but removes the persistence guard that §5.5 relies on. See `reports/incidents.md`.
+
 ### 6.2 Literature reference values (*reported in prior work*; cite the source paper next to each in the report)
 
 | Reported value | Context in source |
