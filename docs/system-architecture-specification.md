@@ -111,7 +111,8 @@ The system is organised into four tiers:
 - **Batching**: one `predict_proba` call per window boundary, covering all active destinations.
 
 ### Module 4: Decision Buffer & State Machine
-- **Technology**: `collections.deque(maxlen=5)` per destination. Buffers for destinations idle for more than 60 s are discarded.
+- **Technology**: `collections.deque(maxlen=5)` per destination (`src/engine/decision_buffer.py`). Buffers for destinations idle for more than 60 s are discarded.
+- **Quiet seconds**: the window extractor emits no window for a second in which a destination received nothing. The buffer counts such a second as P = 0 (no traffic, no attack), so an incident clears down when the attack traffic stops instead of staying frozen until the destination is discarded. Added in task 4.1; the spec did not say.
 - **Logic**: as in Design Spec §5.5 (weights, thresholds θ_W = 0.40 and θ_I = 0.70, persistence of 3 of 5 windows, hysteresis).
 
 ### Module 5: Dashboard Backend & Frontend
