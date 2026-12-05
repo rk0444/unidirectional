@@ -26,7 +26,7 @@ The system is organised into four tiers:
 |                    TIER 2: WINDOW FEATURE EXTRACTION                               |
 |   - Protected-destination filter                                                  |
 |   - Per-destination tumbling 1 s windows with 10 x 100 ms sub-bins                |
-|   - 31 features (volume, IAT, size, flags, entropy, dispersion, burstiness)       |
+|   - 37 features (volume, IAT, size, flags, entropy, dispersion, burstiness)       |
 +-----------------------------------------------------------------------------------+
                                           | one vector per (window, destination)
                                           v
@@ -81,7 +81,7 @@ The system is organised into four tiers:
 ### Process Step Details
 1. **Capture.** A capture thread reads packets with libpcap. libpcap releases the Python GIL while it waits for packets, so the processing thread can run in parallel. A kernel-level BPF filter discards traffic that is not addressed to protected prefixes before it reaches Python.
 2. **Parsing.** Only headers are decoded: timestamp, src/dst IP, src/dst port, protocol, IP total length, TCP flags and TCP payload length.
-3. **Windowing.** Packets update the `WindowState` of their destination in amortised O(1). When the capture clock crosses a 1-second boundary, every active destination's window is closed and converted to a 31-feature vector.
+3. **Windowing.** Packets update the `WindowState` of their destination in amortised O(1). When the capture clock crosses a 1-second boundary, every active destination's window is closed and converted to a 37-feature vector.
 4. **Inference.** All closed windows are classified in **one batched call**. This is far cheaper than classifying rows one at a time, and per-window latency is measured on this batch.
 5. **Decision buffer.** Each destination's buffer turns the per-window probability into a state (Design Spec §5.5).
 6. **Presentation.** State changes and evidence are pushed as JSON (Design Spec §7.3) over WebSockets. Telemetry is pushed once per second.
@@ -102,8 +102,8 @@ The system is organised into four tiers:
 
 ### Module 2: Window Feature Extractor
 - **Technology**: pure Python with `collections.Counter`, plus Welford running statistics. NumPy is used only when the batch matrix is built.
-- **Features**: the 31 features defined in Design Spec §3.2.
-- **State bound**: at most 1,024 destinations per window; further destinations are counted as `overflow`. The context history uses 50 integers per destination and is dropped after 5 idle seconds.
+- **Features**: the 37 features defined in Design Spec §3.2.
+- **State bound**: at most 1,024 destinations per window; further destinations are counted as `overflow`. The context history uses 110 numbers per destination (50 sub-bin counts and 10 × 6 window totals) and is dropped after 10 idle seconds.
 
 ### Module 3: Inference Engine
 - **Technology**: `scikit-learn` (DT, RF), `xgboost`, a custom FRE class (NumPy and scikit-learn k-means), and `joblib` for model files.

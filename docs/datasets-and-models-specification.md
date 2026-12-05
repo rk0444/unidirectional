@@ -4,7 +4,7 @@
 
 ## 1. How Data and Models Fit Together
 
-The deployed detector classifies **1-second windows of inbound traffic per protected destination** using 31 header-only features. To avoid any mismatch between training and serving:
+The deployed detector classifies **1-second windows of inbound traffic per protected destination** using 37 header-only features. To avoid any mismatch between training and serving:
 - **Window models are trained only on features produced by the project's own extractor from raw PCAP files.** The same code runs in live deployment.
 - Pre-computed flow CSVs (CIC-IDS2017 / LYCOS-IDS2017) are used for three things only:
   1. as a source of **ground-truth labels**, joined to packets by 5-tuple and time;
@@ -18,7 +18,7 @@ The deployed detector classifies **1-second windows of inbound traffic per prote
 ### 2.1 CIC-IDS2017 (raw PCAPs) — primary training and evaluation data
 - **Source**: Canadian Institute for Cybersecurity, University of New Brunswick. Cite Sharafaldin, Habibi Lashkari and Ghorbani, ICISSP 2018.
 - **Content (*as reported*)**: 5 working days (Monday–Friday) of benign background traffic with scheduled attacks, about 50 GB of PCAPs, and CICFlowMeter CSVs with 2,830,743 flow records, of which 2,273,097 are benign.
-- **Use in this project**: the PCAPs are passed through the 31-feature window extractor. Protected destinations are the victim network's internal server/host prefix, taken from the dataset's published topology.
+- **Use in this project**: the PCAPs are passed through the 37-feature window extractor. Protected destinations are the victim network's internal server/host prefix, taken from the dataset's published topology.
 - **Classes used**:
 
   | Dataset label | Project class |
@@ -150,11 +150,11 @@ Gaussian Naive Bayes and LDA (scikit-learn defaults) give a lower bound on perfo
 
 | Dataset | Target threats | Feature form | Models evaluated | Key outputs |
 | :--- | :--- | :--- | :--- | :--- |
-| CIC-IDS2017 PCAPs | Volumetric DoS, slow-HTTP, port scan, brute force | 31 window features (RFE subset) | DT, RF, XGBoost, FRE, MLP | Macro-F1, per-class recall, incident FPR, detection delay |
+| CIC-IDS2017 PCAPs | Volumetric DoS, slow-HTTP, port scan, brute force | 37 window features (RFE subset) | DT, RF, XGBoost, FRE, MLP | Macro-F1, per-class recall, incident FPR, detection delay |
 | LYCOS-IDS2017 flows | Same classes | Corrected flow features | RF, XGBoost | Flow-level baseline, RFE curve, forward-only vs bidirectional |
-| Distributed Slowloris traces | Slow-HTTP (distributed) | 31 window features | RF, XGBoost, FRE | Per-environment recall, cross-environment recall |
-| RoQ testbed traces | RoQ pulsing | 31 window features | DT, RF, XGBoost, FRE, MLP | Recall per (T, ON), held-out configuration recall, detection delay |
-| Edge-IIoTset (optional) | IoT attacks | 31 window features | RF, XGBoost | Extra validation |
+| Distributed Slowloris traces | Slow-HTTP (distributed) | 37 window features | RF, XGBoost, FRE | Per-environment recall, cross-environment recall |
+| RoQ testbed traces | RoQ pulsing | 37 window features | DT, RF, XGBoost, FRE, MLP | Recall per (T, ON), held-out configuration recall, detection delay |
+| Edge-IIoTset (optional) | IoT attacks | 37 window features | RF, XGBoost | Extra validation |
 
 ---
 

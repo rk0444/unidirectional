@@ -50,7 +50,7 @@ On these flows the inbound-only features lose 1.3 pp with RF and 0.1 pp with XGB
 | XGB | 0.970 | 99.8% | 0.02% | 0.92 | 1.00 | 0.98 | 0.99 |
 
 - **Prior work reports 99.77–99.96% accuracy** (literature values, not results of this project). Our accuracy is in the same range, but the test is mostly benign and DoS flows, so accuracy hides the 8–9% of slow-HTTP flows that are missed. Macro-F1 and per-class recall are the headline numbers.
-- **Flows score much higher than windows.** On CIC test windows, the 2.6 baselines reach macro-F1 0.82–0.87 (`reports/baselines.md`). The two are not directly comparable: a flow record covers a whole connection, up to 120 s, while a window is one second of traffic to one host. LYCOS flow records also exist only after a flow ends, so they cannot give per-second alerts.
+- **Flows score higher than windows.** On CIC test windows, the 2.6 baselines reach macro-F1 0.90–0.94 (`reports/baselines.md`). The two are not directly comparable: a flow record covers a whole connection, up to 120 s, while a window is one second of traffic to one host. LYCOS flow records also exist only after a flow ends, so they cannot give per-second alerts.
 
 ## Fewer features (RFE, 75 → 20–50)
 RF-based RFE, run on a capped sample of the training split (20,000 flows per class), one feature removed per step. The RF is then refitted on the full training split:

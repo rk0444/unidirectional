@@ -8,7 +8,7 @@ A 10-week plan in five phases. Every target referred to here is defined in the *
 +-----------------------------------------------------------------------------------+
 | PHASE 1: ENVIRONMENT, DATA ACQUISITION & FEATURE EXTRACTOR (Weeks 1-2)           |
 |   - Python 3.11 + Docker 1-CPU/512 MB cap; download & verify datasets            |
-|   - Header parser + per-destination 1 s WindowAggregator (31 features) + tests   |
+|   - Header parser + per-destination 1 s WindowAggregator (37 features) + tests   |
 +-----------------------------------------------------------------------------------+
                                           |
                                           v
@@ -21,7 +21,7 @@ A 10-week plan in five phases. Every target referred to here is defined in the *
                                           v
 +-----------------------------------------------------------------------------------+
 | PHASE 3: RFE, TUNING, FRE HYBRID & MLP BASELINE (Weeks 5-6)                       |
-|   - RFECV over 31 window features; tuned DT/RF/XGB                                |
+|   - RFECV over 37 window features; tuned DT/RF/XGB                                |
 |   - FRE (fuzzy + RF + Euclidean prototypes); MLP (PyTorch CPU)                    |
 +-----------------------------------------------------------------------------------+
                                           |
@@ -68,7 +68,7 @@ ids-unidirectional/
 - **1.1** Set up the repository. Pin Python 3.11. Build `Dockerfile.runtime` (tree models only, no PyTorch) and `Dockerfile.dev`. Check that the cap works by running a memory hog and confirming the container is OOM-killed at 512 MB.
 - **1.2** Download the CIC-IDS2017 PCAPs, the LYCOS-IDS2017 flows and the Zenodo Slowloris traces. Work through the **verification checklist** (Datasets & Models Spec §6), and record the confirmed counts and citations.
 - **1.3** Implement the header parser (`dpkt`). Per packet it outputs ts, 5-tuple, IP length, payload length and flags. Non-IP packets and fragments are handled explicitly; non-first fragments are counted with their ports set to 0.
-- **1.4** Implement `WindowAggregator`: per-destination tumbling 1 s windows, 10 sub-bins, the 50-sub-bin context history and the 31 features (reference code in Design Spec Appendix A).
+- **1.4** Implement `WindowAggregator`: per-destination tumbling 1 s windows, 10 sub-bins, the 50-sub-bin context history and the 37 features (reference code in Design Spec Appendix A).
 - **1.5** Write unit tests with hand-computed expected values: IAT statistics, size bins, flag counts, normalised entropy (all-identical → 0, all-distinct → 1), window boundaries, sub-bin CV for a synthetic burst, and identical output for the same packets via the PCAP path and the live path.
 
 **Deliverables**
@@ -85,7 +85,7 @@ ids-unidirectional/
 - **2.3** Build the isolated RoQ testbed (`testbed/docker-compose.yml`, `internal: true`) with benign web and iperf3 clients, then generate the (T, ON) grid with logged episode times. Record legitimate throughput with and without the attack.
 - **2.4** Create window datasets (parquet) for CIC-IDS2017, the Slowloris traces and RoQ. Make the temporal splits (70 / 10 / 20 per day or trace, 60 s purge gaps), the held-out Slowloris environment and the held-out RoQ configuration.
 - **2.5** EDA: per-class feature distributions. Confirm or reject the expected signatures (Design Spec §3.2 table). Run the dataset-identity check on benign windows.
-- **2.6** Baselines on all 31 features: DT, RF and XGBoost with default parameters and class weights.
+- **2.6** Baselines on all 37 features: DT, RF and XGBoost with default parameters and class weights.
 - **2.7** LYCOS flow-level baseline plus the **direction ablation** (all flow features vs forward-only).
 
 **Deliverables**
@@ -97,7 +97,7 @@ ids-unidirectional/
 ### Phase 3: RFE, Tuning, FRE Hybrid & MLP Baseline (Weeks 5–6)
 
 **Tasks**
-- **3.1** RFECV with an RF estimator over the 31 window features (31 → 5), scored on macro-F1, using blocked `GroupKFold` on the training split only. Plot macro-F1 against the number of features. Evaluate k ∈ {8, 12, 16, 20}.
+- **3.1** RFECV with an RF estimator over the 37 window features (37 → 5), scored on macro-F1, using blocked `GroupKFold` on the training split only. Plot macro-F1 against the number of features. Evaluate k ∈ {8, 12, 16, 20}.
 - **3.2** Tune DT, RF and XGBoost (`RandomizedSearchCV`, search spaces in Datasets & Models Spec §3) on the selected features. Compare SMOTE with class weights, applying both inside the folds only.
 - **3.3** Implement `FREModel`:
   - trapezoid corner points from training percentiles;
@@ -180,7 +180,7 @@ ids-unidirectional/
 | Sustained throughput | ≥ 10,000 packets/s with < 0.1% drops | `tcpreplay --pps` sweep in the capped container |
 | Window inference | ≤ 50 ms p95 (tree models) | Batched `predict_proba` on real test windows |
 | Peak RSS | ≤ 200 MB (stretch ≤ 128 MB) | `ru_maxrss` plus `/usr/bin/time -v`, per model process |
-| RFE subset loss | ≤ 1 pp macro-F1 against all 31 features | Test split |
+| RFE subset loss | ≤ 1 pp macro-F1 against all 37 features | Test split |
 | Direction ablation | Report Δ macro-F1 (hypothesis: ≤ 1 pp) | LYCOS flows: forward-only vs bidirectional |
 | Dashboard delay | ≤ 1 s after window close | Timestamped WebSocket messages |
 

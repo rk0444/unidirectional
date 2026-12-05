@@ -1,7 +1,7 @@
 """Task 2.4: labelled window datasets, one parquet per capture day or trace (Design Spec §3).
 
 The same WindowAggregator as the live pipeline turns each PCAP into (window, destination) rows of
-the 31 features; each row is labelled from its packets' labels with the §3.3 window rule.
+the 37 features; each row is labelled from its packets' labels with the §3.3 window rule.
 MIXED and EXCLUDE rows are kept (with their label) so their counts can be reported; training
 code filters them out.
 

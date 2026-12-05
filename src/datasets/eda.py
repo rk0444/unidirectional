@@ -135,7 +135,7 @@ def plot(tr):
     os.makedirs(OUT, exist_ok=True)
     for src, g in tr.groupby("source"):
         cls = [c for c in CLASSES if c in set(g["label"])]
-        fig, axes = plt.subplots(6, 6, figsize=(22, 20))
+        fig, axes = plt.subplots(7, 6, figsize=(22, 23))
         for ax, f in zip(axes.flat, FEATURES):
             data = [np.log10(1 + np.abs(g.loc[g["label"] == c, f].to_numpy())) for c in cls]
             ax.boxplot(data, showfliers=False)

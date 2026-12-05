@@ -10,7 +10,7 @@ This document specifies the five core objectives of the project **AI-Based Cyber
 Extract a compact set of unidirectional window-level statistical features (inter-arrival times, packet length distributions, protocol flag counts, normalised traffic entropy, source/port dispersion and sub-second burstiness) relying purely on one-way packet headers, without session reconstruction or return-path information.
 
 **Success criteria**
-- A 31-feature extractor running from PCAP files and live capture, with identical output in both modes (unit-tested).
+- A 37-feature extractor running from PCAP files and live capture, with identical output in both modes (unit-tested).
 - Per-packet processing cost (parse + feature update) ≤ 50 µs mean on one CPU core.
 - A direction ablation on LYCOS-IDS2017 flow data that reports how much macro-F1 is lost when all backward-direction features are removed.
 
@@ -33,7 +33,7 @@ Integrate temporal-variance and dispersion metrics to identify low-rate DoS thre
 Optimise tree-based ML models using wrapper-based feature selection (RFE) and benchmark detection quality, memory footprint, CPU usage and latency against a deep-learning baseline on resource-capped edge hardware (Docker container capped at 1 CPU core and 512 MB RAM).
 
 **Success criteria**
-- RFE-selected tree models whose macro-F1 is within 1 percentage point of the same model on all 31 features.
+- RFE-selected tree models whose macro-F1 is within 1 percentage point of the same model on all 37 features.
 - A benchmark table (DT, RF, XGBoost, FRE, MLP) measured under the same cap: macro-F1, peak RSS, CPU %, per-window inference latency (p50/p95), training time.
 
 ## 5. Real-Time Threat Monitoring Dashboard

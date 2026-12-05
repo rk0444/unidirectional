@@ -14,7 +14,7 @@
 | Layer | Technologies | Responsibilities |
 | :--- | :--- | :--- |
 | **Capture & parsing** | libpcap via `pcapy-ng`, `dpkt`, `tcpdump`/`tshark` (inspection only), `tcpreplay` | Live capture from a passive TAP/SPAN interface or PCAP reading; header-only parsing |
-| **Window features** | Python 3.11 standard library (`collections`, `math`), NumPy | Per-destination 1 s windows, 31 features, amortised O(1) per packet |
+| **Window features** | Python 3.11 standard library (`collections`, `math`), NumPy | Per-destination 1 s windows, 37 features, amortised O(1) per packet |
 | **Data preparation** | Pandas, NumPy, `pyarrow`, `imbalanced-learn` | Window datasets, label join, temporal splits, SMOTE inside training folds |
 | **Machine learning** | scikit-learn, XGBoost, custom FRE (NumPy + scikit-learn k-means), PyTorch CPU (MLP baseline only), joblib | RFE, DT/RF/XGBoost, FRE hybrid, MLP baseline, model files |
 | **Dashboard** | FastAPI, Uvicorn, WebSockets, vanilla ES6 JavaScript, Chart.js, Tailwind CSS (pre-built) | Alert and telemetry streaming, charts |
@@ -40,7 +40,7 @@
 | `tcpreplay` | Replays PCAPs onto a veth/virtual interface at a controlled rate (`--pps`) | Used for the live demo and throughput tests |
 | `tcpdump` / `tshark` | Manual inspection and capturing the testbed traces | Not part of the runtime pipeline |
 | `ethtool` | `-K <if> gro off lro off gso off` on the capture interface | Gives real on-wire packet lengths |
-| Custom `WindowAggregator` | 31 features per protected destination per 1 s window | Same code for offline and live modes |
+| Custom `WindowAggregator` | 37 features per protected destination per 1 s window | Same code for offline and live modes |
 | LycoSTand outputs (LYCOS-IDS2017) | Labels, flow baseline, direction ablation | Not used as window-model input |
 | Scapy | Crafting packets for unit tests only | Not used in the capture path |
 

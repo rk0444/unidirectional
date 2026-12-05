@@ -10,8 +10,8 @@ Per capture day or trace:
   of its windows, and its test part runs on to the last one (nothing trains on an attack's tail);
 - windows in the PURGE s after every change of split are "purge" and never used. PURGE is 60 s
   (spec); the short Slowloris traces use 10 s and MIN_PERIOD 60 s (see PARAMS);
-- "holdout" windows (Slowloris MAN-IF; the RoQ hold-out configuration and the 5 s after each of
-  its episodes, while its pulses are still in the ctx5 history) are test-only.
+- "holdout" windows (Slowloris MAN-IF; the RoQ hold-out configuration and the 10 s after each of
+  its episodes, while its pulses are still in the ctx10 history) are test-only.
 The plan (time intervals) is stored in data/splits/<source>.json; load() applies it.
 
 Usage (repo root): python -m src.datasets.splits      # after build_windows, writes all plans
@@ -24,13 +24,14 @@ from bisect import bisect_right
 import numpy as np
 import pandas as pd
 
+from src.features.window_features import MEM_S
 from src.labels.flow_join import EXCLUDE, RULES
 
 WIN, SPLITS = "data/windows", "data/splits"
-FRAC, MERGE_GAP, CTX_S = (0.7, 0.1, 0.2), 600, 5
+FRAC, MERGE_GAP = (0.7, 0.1, 0.2), 600
 # source -> (purge s, min attack period s, end quantile). Slowloris traces last 8.5-13 min with 3.5-9 min attacks:
-# a 60 s purge would leave them no val/test part. 10 s still exceeds the 5 s ctx5 history, the only
-# feature that reaches across windows. CIC's 300 s lets the 9-minute GoldenEye attack form a period.
+# a 60 s purge would leave them no val/test part. 10 s still covers the 10 s ctx10 history, the
+# longest reach across windows. CIC's 300 s lets the 9-minute GoldenEye attack form a period.
 PARAMS = {"cic": (60, 300, 0.95), "roq": (60, 600, 1), "roqedge": (60, 600, 1), "slowloris": (10, 60, 1)}
 TOOL_STARTS = sorted(r[1] / 1e6 for r in RULES if r[0] != EXCLUDE)     # epoch s, one per CIC attack tool
 NOT_ATTACK = {"BENIGN", "MIXED", "EXCLUDE"}
@@ -97,7 +98,7 @@ def assign(df, p):
 def roq_holdout(df):
     hold = df[(df["T"] == ROQ_HOLDOUT[0]) & (df["ON"] == ROQ_HOLDOUT[1])]
     g = hold.groupby("episode")["window_start"]
-    return [(a, b + 1 + CTX_S) for a, b in zip(g.min(), g.max())]
+    return [(a, b + 1 + MEM_S) for a, b in zip(g.min(), g.max())]
 
 
 def parts(source):

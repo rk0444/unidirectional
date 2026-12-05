@@ -1,4 +1,4 @@
-"""Task 2.6: DT, RF and XGBoost baselines on all 31 window features.
+"""Task 2.6: DT, RF and XGBoost baselines on all 37 window features.
 
 Fixed settings come from Datasets & Models Spec §3; the parameters task 3.2 tunes stay at library
 defaults. Class weights are computed on the training split only. MIXED, EXCLUDE and purge windows

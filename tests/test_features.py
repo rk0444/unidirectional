@@ -1,4 +1,4 @@
-"""Phase 1 task 1.5: hand-computed checks for the 31 window features."""
+"""Phase 1 task 1.5: hand-computed checks for the 37 window features."""
 import socket
 from collections import Counter
 
@@ -6,7 +6,7 @@ import dpkt
 import pytest
 
 from src.capture.parser import parse
-from src.features.window_features import FEATURES, WindowAggregator, WindowState, norm_entropy
+from src.features.window_features import FEATURES, MEM_S, WindowAggregator, WindowState, norm_entropy
 
 T0 = 100.0
 F = {name: i for i, name in enumerate(FEATURES)}
@@ -31,7 +31,7 @@ def window(pkts):
 
 def one(pkts):
     (w0, dst, v), *_ = window(pkts)
-    assert len(v) == len(FEATURES) == 31
+    assert len(v) == len(FEATURES) == 37
     return dict(zip(FEATURES, v))
 
 
@@ -139,6 +139,27 @@ def test_ctx5_catches_pulse_period_over_1s():
     out += agg.flush()
     last = dict(zip(FEATURES, out[-1][2]))
     assert last["ctx5_subbin_cv"] > 2.0                  # spec: about 2.6 for a 2 s period
+
+
+def test_ctx10_sums_the_last_10_seconds():
+    SYN = (1, 0, 0, 0, 0, 0)
+    agg = WindowAggregator(lambda d: True)
+    out = []
+    # a slow scan: 2 new ports at 0 s, 3 s, 9 s and 10 s; then nothing until 30 s
+    for s in (0, 3, 9, 10, 30):
+        for i in range(2):
+            out += agg.push(pkt(T0 + s + i * 0.1, dport=s * 10 + i, flags=SYN))
+    out += agg.push(pkt(T0 + 50, dst="10.0.0.2"))          # another destination has its own memory
+    assert set(agg.mem) == set(agg.hist) == set()          # idle for 10 s: forgotten
+    out += agg.flush()
+    got = [[dict(zip(FEATURES, v))[f"ctx10_{f}"] for f in ("pkt_count", "cnt_syn", "distinct_dst_ports")]
+           for _, _, v in out]
+    assert got == [[2, 2, 2], [4, 4, 4], [6, 6, 6], [6, 6, 6], [2, 2, 2], [1, 0, 1]]   # at 10 s, second 0 has left
+
+
+def test_purge_gaps_cover_the_memory():
+    from src.datasets.splits import PARAMS
+    assert min(purge for purge, *_ in PARAMS.values()) >= MEM_S
 
 
 def _frame(i):

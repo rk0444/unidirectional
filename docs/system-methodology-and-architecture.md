@@ -10,7 +10,7 @@ This project builds a **passive, bounded-state, header-only** detector that clas
 
 The methodology has five parts, one for each objective:
 
-1. **Unidirectional feature pipeline**: 31 window features extracted identically from PCAP files and live capture.
+1. **Unidirectional feature pipeline**: 37 window features extracted identically from PCAP files and live capture.
 2. **False-alarm suppression**: a per-destination M = 5 temporal decision buffer combined with the FRE (Fuzzy + Random Forest + Euclidean distance) hybrid.
 3. **Low-rate attack detection**: dedicated dispersion, payload-shape and burstiness features, evaluated with class-specific recall and a cross-environment test.
 4. **Lightweight optimisation and edge evaluation**: RFE over the window features, and tree models benchmarked against an MLP under a 1-core / 512 MB cap.
@@ -28,11 +28,11 @@ Aggregating all traffic on a link into one window dilutes low-rate attacks. A Sl
 | :--- | :--- |
 | Window | Tumbling ΔT = 1.0 s |
 | Sub-bins | 10 × 100 ms per window |
-| Context history | 50 sub-bins (5 s) |
+| Context history | 50 sub-bins (5 s); 10 s of window totals |
 | Packet length | IP total length |
 | Capture NIC | Offloads (GRO/LRO/GSO) disabled |
 
-### 2.3 Feature groups (31 features; full table in Design Spec §3.2)
+### 2.3 Feature groups (37 features; full table in Design Spec §3.2)
 - **Volume**: packet and byte counts.
 - **Inter-arrival times**: mean, standard deviation, minimum and maximum. These are computed with Welford's running algorithm, so they cost O(1) per packet.
 - **Packet sizes**: mean and variance of IP length, plus four bins (≤ 64 B, 65–1024 B, 1025–1500 B, > 1500 B).
@@ -42,6 +42,7 @@ Aggregating all traffic on a link into one window dilutes low-rate attacks. A Sl
   - distinct counts of source IPs, source ports, destination ports and 5-tuples.
 - **Payload shape**: fraction of TCP packets with PSH set and a 1–100 byte payload. This is a slow-HTTP keep-alive indicator that needs only the payload *length*, never the payload content.
 - **Burstiness**: coefficient of variation, peak ratio and active fraction over the 10 sub-bins of the window, plus CV and peak ratio over the last 5 s.
+- **Memory**: packets, SYNs, RSTs, destination ports, 5-tuples and small-PSH ratio summed over the last 10 s.
 
 **Why entropy is normalised.** Raw entropy can never exceed log₂N. For a 100-packet window the maximum is 6.64 bits, and a raw threshold of 8.5 bits needs at least 362 packets in the window. Normalisation removes this dependence on volume. All thresholds are learned from data.
 
@@ -49,7 +50,7 @@ Aggregating all traffic on a link into one window dilutes low-rate attacks. A Sl
 The claim that forward-only information is sufficient is tested in two complementary experiments:
 
 1. **Flow-level ablation (LYCOS-IDS2017).** The same RF/XGBoost models are trained on (a) all flow features and (b) forward-direction features only, with every `Bwd*` feature and every feature that mixes both directions removed. Macro-F1 and per-class recall are compared on the same temporal test split. "Forward" means from the flow's initiator, so for benign flows that leave the protected LAN it is not what an inbound-only sensor sees; a third variant, (c), takes the same features from whichever direction reaches the protected LAN. Flows that start and end in different splits are dropped. The project's hypothesis is a loss of ≤ 1 percentage point in macro-F1. Whatever the result, it is reported as measured.
-2. **Window-level confirmation.** The 31 window features are inbound-only by construction. Their macro-F1 is compared with result (a) to show what is gained or lost by moving from bidirectional flows to one-way windows.
+2. **Window-level confirmation.** The 37 window features are inbound-only by construction. Their macro-F1 is compared with result (a) to show what is gained or lost by moving from bidirectional flows to one-way windows.
 
 ---
 
@@ -119,7 +120,7 @@ High destination-port dispersion is a **port-scan** signature, not a Slowloris s
 ## 5. Lightweight Model Optimisation & Edge Evaluation (Objective 4)
 
 ### 5.1 Recursive Feature Elimination
-- **Window features.** RFECV with a Random Forest base estimator removes one feature per step from 31 down to 5. It is scored on macro-F1 with blocked temporal cross-validation and run on the training split only, to avoid selection bias. The curve of macro-F1 against the number of features is reported, along with the chosen subset, and the fixed subset sizes k ∈ {8, 12, 16, 20} are compared.
+- **Window features.** RFECV with a Random Forest base estimator removes one feature per step from 37 down to 5. It is scored on macro-F1 with blocked temporal cross-validation and run on the training split only, to avoid selection bias. The curve of macro-F1 against the number of features is reported, along with the chosen subset, and the fixed subset sizes k ∈ {8, 12, 16, 20} are compared.
 - **Flow features (LYCOS baseline).** The same procedure is applied to the 80+ LYCOS-IDS2017 flow features. This is where the "reduce to 20–50 features" result reported in prior work can be checked.
 - **Cost of features.** For each subset, the per-packet processing cost and inference time are reported. Removing a feature only saves runtime if its computation is removed from the extractor, and this is measured, not assumed.
 
@@ -171,8 +172,8 @@ Threat classes on the dashboard are exactly the model's classes: `VOLUMETRIC_DOS
 ### 7.2 Splits (no temporal leakage)
 Neighbouring windows are almost identical. A random shuffle would put near-duplicates in both the training and test sets and inflate scores. The project therefore splits by time.
 - **CIC-IDS2017 (per capture day)**: within each day, the first 70% of the usable timeline (first to last window not labelled `EXCLUDE`) is used for training, the next 10% for validation and the last 20% for testing. A 60-second purge gap follows every change of split; purged windows are never used. Each attack period is cut 70 / 10 / 20 on its own timeline, so every attack tool appears in both training and test. An attack period is the windows of one attack tool merged across gaps under 10 minutes, at least 5 minutes long. The 70 / 10 / 20 cut runs up to the 95th percentile of its windows (stray packets otherwise stretch a period minutes past the real attack, leaving its test part almost empty), and the test part then runs on to its last window, so no tail of an attack is trained on after its test part; shorter periods follow the day's split. A day-level cut alone would have put all of Tuesday's SSH-Patator and Wednesday's slow-HTTP attacks outside the test segment. Periods are formed per tool, because tools can run minutes apart: Slowloris and Slowhttptest (4 minutes), Hulk and GoldenEye (3 minutes). With periods per class, as first built, GoldenEye was only in validation and test and CIC Slowloris only in training (found in task 2.7, changed 2026-12-04).
-- **Distributed Slowloris traces**: each environment's trace is split by time in the same way, but with a **10-second** purge gap and a 1-minute minimum attack period. The traces last only 8.5–13 minutes, with 3.5–9 minutes of attack, so a 60-second gap would leave no validation or test part. 10 s still exceeds the 5 s ctx5 history, the only feature that reaches across windows. Additionally, one whole environment is held out as a cross-environment test.
-- **RoQ testbed**: split by time, and one (T, ON) configuration is held out entirely, together with the 5 s after each of its episodes (its pulses are still in the ctx5 history).
+- **Distributed Slowloris traces**: each environment's trace is split by time in the same way, but with a **10-second** purge gap and a 1-minute minimum attack period. The traces last only 8.5–13 minutes, with 3.5–9 minutes of attack, so a 60-second gap would leave no validation or test part. 10 s still covers the 10 s `ctx10_*` history, the longest reach across windows. Additionally, one whole environment is held out as a cross-environment test.
+- **RoQ testbed**: split by time, and one (T, ON) configuration is held out entirely, together with the 10 s after each of its episodes (its pulses are still in the `ctx10_*` history).
 - **Implementation**: `src/datasets/splits.py`. Split plans (time intervals per day or trace) are stored in `data/splits/<source>.json`; counts are in `reports/window-datasets.md`.
 - **Hyperparameter tuning**: 5-fold blocked cross-validation on the training split. Folds are contiguous 5-minute blocks, using `GroupKFold` on block IDs.
 - **Class balancing**: SMOTE or class weights are applied **inside training folds only**, never to validation or test data.
@@ -194,7 +195,7 @@ Benign traffic from different sources (CIC-IDS2017, Slowloris testbeds, RoQ test
 
 | Dataset | Use in project | Classes used | Form used |
 | :--- | :--- | :--- | :--- |
-| CIC-IDS2017 raw PCAPs | Main training and evaluation for window models | BENIGN, VOLUMETRIC_DOS, SLOW_HTTP, PORTSCAN, BRUTE_FORCE | Project's 31 window features |
+| CIC-IDS2017 raw PCAPs | Main training and evaluation for window models | BENIGN, VOLUMETRIC_DOS, SLOW_HTTP, PORTSCAN, BRUTE_FORCE | Project's 37 window features |
 | LYCOS-IDS2017 (LycoSTand flows) | Packet labels (flow join); flow-level baseline; direction ablation | Same mapping | Corrected flow CSVs |
 | Distributed Slowloris traces | Objective 3; cross-environment test | BENIGN, SLOW_HTTP | Window features from PCAP |
 | RoQ testbed traces (generated) | Objective 3 | BENIGN, ROQ | Window features from PCAP |

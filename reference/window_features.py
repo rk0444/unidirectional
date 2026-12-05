@@ -1,7 +1,7 @@
-"""Reference implementation: per-destination 1-second window features (F = 31).
+"""Reference implementation: per-destination 1-second window features (F = 37).
 
 Bounded state: one WindowState per active protected destination, cleared at
-every window boundary, plus a 50-value sub-bin history per destination.
+every window boundary, plus a 50-value sub-bin history and 10 s of window totals per destination.
 No session/flow table survives a window.
 """
 import math
@@ -23,6 +23,11 @@ FEATURES = [
     "subbin_cv", "subbin_peak_ratio", "subbin_active_frac",
     "ctx5_subbin_cv", "ctx5_peak_ratio",
 ]
+# Features also summed over the destination's last 10 s, this window included (ctx10_*)
+MEM = ["pkt_count", "cnt_syn", "cnt_rst", "distinct_dst_ports", "distinct_5tuples", "small_psh_ratio"]
+MEM_I = [FEATURES.index(f) for f in MEM]
+FEATURES += [f"ctx10_{f}" for f in MEM]
+MEM_S = 10                        # must not exceed the shortest purge gap (src/datasets/splits.py)
 CTX = 5 * SUBBINS                 # 5 s history of sub-bin counts per destination
 
 
@@ -131,6 +136,7 @@ class WindowAggregator:
         self.t0 = None
         self.states: dict = {}
         self.hist: dict = {}       # dst -> deque of last CTX sub-bin counts
+        self.mem: dict = {}        # dst -> deque of the MEM values of its last MEM_S seconds
         self.overflow = 0          # packets for destinations beyond max_dsts
 
     def push(self, pkt):
@@ -160,9 +166,14 @@ class WindowAggregator:
             h = self.hist.setdefault(d, deque([0] * CTX, maxlen=CTX))
             st = self.states.get(d)
             h.extend(st.sub if st else [0] * SUBBINS)   # quiet seconds still advance the history
+            m = self.mem.setdefault(d, deque(maxlen=MEM_S))
             if st:
-                res.append((self.t0, d, st.vector(list(h))))
-            elif not any(h):
-                del self.hist[d]                        # idle for 5 s: forget destination
+                v = st.vector(list(h))
+                m.append([v[i] for i in MEM_I])
+                res.append((self.t0, d, v + [sum(c) for c in zip(*m)]))
+            else:
+                m.append([0] * len(MEM))
+                if not any(x[0] for x in m):            # idle for 10 s: forget destination
+                    del self.hist[d], self.mem[d]
         self.states = {}
         return res

@@ -62,7 +62,7 @@ def test_cut_ignores_excluded_tail():
 def test_roq_holdout_spans_episode_plus_ctx():
     df = pd.DataFrame({"window_start": [10, 11, 12, 30, 31], "episode": [1, 1, 1, 2, 2],
                        "T": [4.0, 4.0, 4.0, 1.0, 1.0], "ON": [0.1, 0.1, 0.1, 0.1, 0.1]})
-    assert roq_holdout(df) == [(10, 18)]
+    assert roq_holdout(df) == [(10, 23)]
 
 
 def test_attack_period_ends_where_a_new_tool_starts():

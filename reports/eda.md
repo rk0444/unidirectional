@@ -73,7 +73,7 @@ The plan lists an "EDA notebook"; this is a script instead, because Jupyter is n
 - VOLUMETRIC_DOS: `distinct_src_ports` 0.96, `distinct_5tuples` 0.95, `h_5tuple_norm` 0.95, `bin_small` 0.93
 
 ## 2. Dataset-identity check (Methodology §7.4)
-A random forest (200 trees, balanced class weights) predicts the source of `BENIGN` windows from the 31 features.
+A random forest (200 trees, balanced class weights) predicts the source of `BENIGN` windows from the 31 features (the six `ctx10_*` features were added later and are not in this EDA).
 - It is trained on the train split, with CIC capped at 20,000 random windows, and scored on test plus hold-out windows.
 - RoQ uses the victim view; the edge view is a second view of the same traffic, not another dataset.
 

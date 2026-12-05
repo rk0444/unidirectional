@@ -20,10 +20,10 @@ This project designs a detection system that works on **one-way packet headers o
 
 | Objective | Title | Subsystem | Primary Technical Mechanism |
 | :--- | :--- | :--- | :--- |
-| **1** | Unidirectional Feature Engineering | Ingestion & Window Feature Extractor | 31 header-only features per 1 s per-destination window: IAT statistics, size bins, flag counts, normalised entropy, dispersion counts, sub-second burstiness. |
+| **1** | Unidirectional Feature Engineering | Ingestion & Window Feature Extractor | 37 header-only features per 1 s per-destination window: IAT statistics, size bins, flag counts, normalised entropy, dispersion counts, sub-second burstiness. |
 | **2** | False-Alarm Suppression | Temporal Decision Buffer & FRE Engine | M = 5 weighted decision buffer with k-of-M persistence, plus a fuzzy suspicion score and Euclidean-distance resolution of ambiguous predictions. |
 | **3** | Stealthy Low-Rate Attack Detection | Classifier + dedicated features | Slow-HTTP: many source ports to a single destination port, small PSH payloads, very regular timing. RoQ: burstiness within the window (coefficient of variation over 10 × 100 ms sub-bins) and across the last 5 s (50 sub-bins). |
-| **4** | Lightweight Model Optimisation & Edge Evaluation | Model training & edge benchmark | RFE over the 31 window features; DT / RF / XGBoost / FRE benchmarked against an MLP inside a Docker container capped at 1 CPU core and 512 MB RAM. |
+| **4** | Lightweight Model Optimisation & Edge Evaluation | Model training & edge benchmark | RFE over the 37 window features; DT / RF / XGBoost / FRE benchmarked against an MLP inside a Docker container capped at 1 CPU core and 512 MB RAM. |
 | **5** | Real-Time Monitoring Dashboard | Presentation layer | FastAPI WebSocket stream to a browser dashboard showing alerts, severity, confidence, victim host, top sources and evidence features. |
 
 ---
@@ -42,7 +42,7 @@ This project designs a detection system that works on **one-way packet headers o
 +-----------------------------------------------------------------------------------+
 | 2. WINDOW FEATURE EXTRACTION                                                       |
 |    - Protected-destination filter + per-destination tumbling 1 s windows          |
-|    - 31 features: volume, IAT, size, flags, entropy, dispersion, burstiness       |
+|    - 37 features: volume, IAT, size, flags, entropy, dispersion, burstiness       |
 +-----------------------------------------------------------------------------------+
                                           |
                                           v
@@ -80,7 +80,7 @@ This project designs a detection system that works on **one-way packet headers o
 - Windows with zero packets for a destination are not emitted. That destination's buffer receives P = 0 for the window, so its score decays naturally.
 - A fixed packet-count window (W = 100 packets) is **not** used. With 100 packets the 5-tuple entropy can never exceed log₂100 ≈ 6.64 bits, and window duration would vary with load.
 
-### 3.2 Feature set (F = 31)
+### 3.2 Feature set (F = 37)
 
 | # | Feature | Definition | Main purpose |
 | :-- | :--- | :--- | :--- |
@@ -103,6 +103,9 @@ This project designs a detection system that works on **one-way packet headers o
 | 29 | `subbin_active_frac` | Fraction of sub-bins with ≥ 1 packet | ON/OFF duty cycle |
 | 30 | `ctx5_subbin_cv` | Coefficient of variation over this destination's last 50 sub-bins (5 s, including the current window) | Pulses with period > 1 s |
 | 31 | `ctx5_peak_ratio` | Max ÷ mean over the same 50 sub-bins | Pulse intensity across windows |
+| 32–37 | `ctx10_pkt_count`, `ctx10_cnt_syn`, `ctx10_cnt_rst`, `ctx10_distinct_dst_ports`, `ctx10_distinct_5tuples`, `ctx10_small_psh_ratio` | Sum of features 1, 13, 16, 24, 25 and 26 over this destination's last 10 s (including the current window; quiet seconds count as 0) | Attacks too slow to show in one second |
+
+**Why `ctx10_*` (added 2026-12-05, after the baselines).** A window with about 10 packets often looks the same in a port scan and in normal traffic. On the validation split the six features raised XGBoost's macro-F1 from 0.856 to 0.935 (RoQ victim view) and from 0.884 to 0.949 (edge view), mostly by removing false alarms. A 60 s memory was about as good there and slightly better in cross-validation, but it would leak across the 10 s purge gap of the Slowloris traces.
 
 **Signatures (hypotheses checked in the EDA, `reports/eda.md` §1; not hard-coded rules)**
 
@@ -143,7 +146,7 @@ For each (window, destination):
 
 ## 4. Classification & Decision Pipeline (Objectives 2–4)
 
-1. **Primary classifiers**: Decision Tree, Random Forest, XGBoost trained on the RFE-selected subset of the 31 features. The model outputs a probability for each class; the anomaly probability is P_attack(t) = 1 − P(`BENIGN`), and the reported threat type is the most probable non-benign class.
+1. **Primary classifiers**: Decision Tree, Random Forest, XGBoost trained on the RFE-selected subset of the 37 features. The model outputs a probability for each class; the anomaly probability is P_attack(t) = 1 − P(`BENIGN`), and the reported threat type is the most probable non-benign class.
 2. **FRE hybrid** (Fuzzy + Random Forest + Euclidean distance), fully specified in §5.2–§5.4:
    - fuzzification of three inputs into 9 membership degrees;
    - a 9-rule Mamdani rule base producing a fuzzy suspicion score s_fuzzy ∈ [0, 1];
@@ -265,7 +268,7 @@ While fewer than 5 windows are available (warm-up), the available weights are re
 | Per-window inference (batch of active destinations) | ≤ 50 ms p95 for tree models | 1 CPU core |
 | Peak RSS (full detection process, tree models) | ≤ 200 MB (stretch ≤ 128 MB) | Docker cap: 1 CPU / 512 MB |
 | CPU | < 100% of one core at the target packet rate (i.e. the system keeps up) | Docker cap |
-| RFE subset vs all 31 features | macro-F1 loss ≤ 1 percentage point | Test split |
+| RFE subset vs all 37 features | macro-F1 loss ≤ 1 percentage point | Test split |
 | Dashboard alert delay | ≤ 1 s after window close | Live demo |
 
 Accuracy is reported for completeness but is **not** a headline metric, because the data is heavily imbalanced towards BENIGN.
@@ -317,7 +320,9 @@ Example: a slow-HTTP window, taken from the reference-implementation test.
   "distinct_src_ips": 4, "distinct_src_ports": 140, "distinct_dst_ports": 1, "distinct_5tuples": 140,
   "small_psh_ratio": 1.0,
   "subbin_cv": 0.05, "subbin_peak_ratio": 1.07, "subbin_active_frac": 1.0,
-  "ctx5_subbin_cv": 0.05, "ctx5_peak_ratio": 1.07
+  "ctx5_subbin_cv": 0.05, "ctx5_peak_ratio": 1.07,
+  "ctx10_pkt_count": 140, "ctx10_cnt_syn": 0, "ctx10_cnt_rst": 0,
+  "ctx10_distinct_dst_ports": 1, "ctx10_distinct_5tuples": 140, "ctx10_small_psh_ratio": 1.0
 }
 ```
 
@@ -366,7 +371,7 @@ Example: a slow-HTTP window, taken from the reference-implementation test.
 
 The implementation lives in `src/features/window_features.py`. Its essential properties:
 - **Per-packet update (amortised O(1))**: Welford updates for IAT and length statistics, integer bin and flag counters, and hash-map increments for 5-tuples, destination ports, source IPs and source ports.
-- **Context history**: each destination keeps a `deque(maxlen=50)` of sub-bin counts. Quiet seconds push zeros, and a destination is forgotten after 5 idle seconds.
+- **Context history**: each destination keeps a `deque(maxlen=50)` of sub-bin counts. A second `deque(maxlen=10)` keeps the six values that `ctx10_*` sums. Quiet seconds push zeros, and a destination is forgotten after 10 idle seconds.
 - **Window close**: entropy is computed over the per-window hash maps in time proportional to the number of distinct values, which is bounded by the packets in the window.
 - **Measured cost** (synthetic traffic, excluding packet parsing): about 2 µs per packet in CPython on one core. Header parsing with `dpkt` adds roughly 10–30 µs, so the ≤ 50 µs target leaves headroom.
 
