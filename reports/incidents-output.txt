@@ -13,6 +13,11 @@
    test default: clean FPR 0.01255, false/host-h 0.00, detection 33/34, delay p50 2.0
    MAN-IF chosen: clean FPR 0.0000, detection 2/2 | RoQ hold-out chosen: detection 1/10, delay p50 1.0
    MAN-IF default: clean FPR 0.0000, detection 2/2 | RoQ hold-out default: detection 10/10, delay p50 11.0
+# roq XGB+FRE: chosen {'theta_w': 0.5, 'theta_i': 0.5, 'k_high': 1} (val clean FPR 0.00021, detection 1.00, delay p50 1.5)
+   test chosen : clean FPR 0.00024 (all benign 0.00231), false/host-h 0.03, detection 34/34, delay p50 1.0 p95 3.7, blips 0/4, by class {'BRUTE_FORCE': {'sum': 2, 'count': 2}, 'PORTSCAN': {'sum': 10, 'count': 10}, 'ROQ': {'sum': 15, 'count': 15}, 'SLOW_HTTP': {'sum': 4, 'count': 4}, 'VOLUMETRIC_DOS': {'sum': 3, 'count': 3}}
+   test default: clean FPR 0.00032, false/host-h 0.00, detection 34/34, delay p50 3.0
+   MAN-IF chosen: clean FPR 0.2007, detection 2/2 | RoQ hold-out chosen: detection 10/10, delay p50 5.0
+   MAN-IF default: clean FPR 0.0365, detection 2/2 | RoQ hold-out default: detection 9/10, delay p50 19.0
 # roqedge RF: chosen {'theta_w': 0.4, 'theta_i': 0.5, 'k_high': 1} (val clean FPR 0.00012, detection 1.00, delay p50 2.0)
    test chosen : clean FPR 0.00015 (all benign 0.00215), false/host-h 0.00, detection 34/34, delay p50 2.0 p95 4.35, blips 0/4, by class {'BRUTE_FORCE': {'sum': 2, 'count': 2}, 'PORTSCAN': {'sum': 10, 'count': 10}, 'ROQ': {'sum': 15, 'count': 15}, 'SLOW_HTTP': {'sum': 4, 'count': 4}, 'VOLUMETRIC_DOS': {'sum': 3, 'count': 3}}
    test default: clean FPR 0.00013, false/host-h 0.00, detection 34/34, delay p50 3.0
@@ -28,3 +33,8 @@
    test default: clean FPR 0.00034, false/host-h 0.00, detection 33/34, delay p50 3.0
    MAN-IF chosen: clean FPR 0.2153, detection 2/2 | RoQ hold-out chosen: detection 10/10, delay p50 2.0
    MAN-IF default: clean FPR 0.0620, detection 2/2 | RoQ hold-out default: detection 10/10, delay p50 4.0
+# roqedge XGB+FRE: chosen {'theta_w': 0.5, 'theta_i': 0.5, 'k_high': 1} (val clean FPR 0.00012, detection 1.00, delay p50 2.0)
+   test chosen : clean FPR 0.00011 (all benign 0.00192), false/host-h 0.00, detection 34/34, delay p50 2.0 p95 4.35, blips 0/4, by class {'BRUTE_FORCE': {'sum': 2, 'count': 2}, 'PORTSCAN': {'sum': 10, 'count': 10}, 'ROQ': {'sum': 15, 'count': 15}, 'SLOW_HTTP': {'sum': 4, 'count': 4}, 'VOLUMETRIC_DOS': {'sum': 3, 'count': 3}}
+   test default: clean FPR 0.00014, false/host-h 0.00, detection 34/34, delay p50 3.0
+   MAN-IF chosen: clean FPR 0.4672, detection 2/2 | RoQ hold-out chosen: detection 10/10, delay p50 2.5
+   MAN-IF default: clean FPR 0.2117, detection 2/2 | RoQ hold-out default: detection 10/10, delay p50 4.5

@@ -3265,6 +3265,967 @@
      }
     }
    }
+  },
+  "XGB+FRE": {
+   "chosen": {
+    "theta_w": 0.5,
+    "theta_i": 0.5,
+    "k_high": 1
+   },
+   "val_chosen": {
+    "incident_fpr": 0.002388,
+    "incident_fpr_clean": 0.000214,
+    "false_incidents": 0,
+    "false_per_host_hour": 0.0,
+    "episodes": 18,
+    "detected": 18,
+    "blips": 1,
+    "blips_detected": 0,
+    "fragments": 20,
+    "fragments_detected": 20,
+    "detection_rate": 1.0,
+    "delay_p50": 1.5,
+    "delay_p50_detected": 1.5,
+    "delay_p95_detected": 13.3,
+    "by_class": {
+     "BRUTE_FORCE": {
+      "sum": 2,
+      "count": 2
+     },
+     "PORTSCAN": {
+      "sum": 5,
+      "count": 5
+     },
+     "ROQ": {
+      "sum": 8,
+      "count": 8
+     },
+     "SLOW_HTTP": {
+      "sum": 1,
+      "count": 1
+     },
+     "VOLUMETRIC_DOS": {
+      "sum": 2,
+      "count": 2
+     }
+    }
+   },
+   "val_grid": [
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.5,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 1.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.5,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 2.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.5,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.5,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.5,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.6,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 1.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.6,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 2.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.6,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.6,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.6,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.7,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 2.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.7,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 2.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.7,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.7,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.7,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.8,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.8,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.8,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.8,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.8,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.9,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.9,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.9,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.9,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.9,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.0015939477565780082,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.5,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 1.5
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.5,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 2.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.5,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.5,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.5,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.6,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 2.5
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.6,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 2.5
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.6,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.6,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.6,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.7,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.7,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.7,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.7,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.7,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.8,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.8,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.8,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.8,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.8,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.9,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.9,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.9,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.9,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.9,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00035685397535328546,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 6.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.5,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 1.5
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.5,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 2.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.5,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.5,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.5,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.6,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 2.5
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.6,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 2.5
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.6,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.6,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.6,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.7,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.7,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.7,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.7,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.7,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.8,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.8,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.8,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.8,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.8,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.9,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.9,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.9,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.9,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.9,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00021411238521197126,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 6.0
+    }
+   ],
+   "test chosen": {
+    "incident_fpr": 0.002307,
+    "incident_fpr_clean": 0.000237,
+    "false_incidents": 1,
+    "false_per_host_hour": 0.031336,
+    "episodes": 34,
+    "detected": 34,
+    "blips": 4,
+    "blips_detected": 0,
+    "fragments": 47,
+    "fragments_detected": 41,
+    "detection_rate": 1.0,
+    "delay_p50": 1.0,
+    "delay_p50_detected": 1.0,
+    "delay_p95_detected": 3.7,
+    "by_class": {
+     "BRUTE_FORCE": {
+      "sum": 2,
+      "count": 2
+     },
+     "PORTSCAN": {
+      "sum": 10,
+      "count": 10
+     },
+     "ROQ": {
+      "sum": 15,
+      "count": 15
+     },
+     "SLOW_HTTP": {
+      "sum": 4,
+      "count": 4
+     },
+     "VOLUMETRIC_DOS": {
+      "sum": 3,
+      "count": 3
+     }
+    }
+   },
+   "holdout/slowloris_man_if chosen": {
+    "incident_fpr": 0.215962,
+    "incident_fpr_clean": 0.20073,
+    "false_incidents": 16,
+    "false_per_host_hour": 90.140845,
+    "episodes": 2,
+    "detected": 2,
+    "blips": 2,
+    "blips_detected": 1,
+    "fragments": 2,
+    "fragments_detected": 2,
+    "detection_rate": 1.0,
+    "delay_p50": 1.5,
+    "delay_p50_detected": 1.5,
+    "delay_p95_detected": 1.95,
+    "by_class": {
+     "SLOW_HTTP": {
+      "sum": 2,
+      "count": 2
+     }
+    }
+   },
+   "holdout/roq chosen": {
+    "incident_fpr": 0.53,
+    "incident_fpr_clean": NaN,
+    "false_incidents": 0,
+    "false_per_host_hour": 0.0,
+    "episodes": 10,
+    "detected": 10,
+    "blips": 0,
+    "blips_detected": 0,
+    "fragments": 10,
+    "fragments_detected": 10,
+    "detection_rate": 1.0,
+    "delay_p50": 5.0,
+    "delay_p50_detected": 5.0,
+    "delay_p95_detected": 7.2,
+    "by_class": {
+     "ROQ": {
+      "sum": 10,
+      "count": 10
+     }
+    }
+   },
+   "test default": {
+    "incident_fpr": 0.002498,
+    "incident_fpr_clean": 0.000316,
+    "false_incidents": 0,
+    "false_per_host_hour": 0.0,
+    "episodes": 34,
+    "detected": 34,
+    "blips": 4,
+    "blips_detected": 0,
+    "fragments": 47,
+    "fragments_detected": 39,
+    "detection_rate": 1.0,
+    "delay_p50": 3.0,
+    "delay_p50_detected": 3.0,
+    "delay_p95_detected": 24.5,
+    "by_class": {
+     "BRUTE_FORCE": {
+      "sum": 2,
+      "count": 2
+     },
+     "PORTSCAN": {
+      "sum": 10,
+      "count": 10
+     },
+     "ROQ": {
+      "sum": 15,
+      "count": 15
+     },
+     "SLOW_HTTP": {
+      "sum": 4,
+      "count": 4
+     },
+     "VOLUMETRIC_DOS": {
+      "sum": 3,
+      "count": 3
+     }
+    }
+   },
+   "holdout/slowloris_man_if default": {
+    "incident_fpr": 0.064163,
+    "incident_fpr_clean": 0.036496,
+    "false_incidents": 2,
+    "false_per_host_hour": 11.267606,
+    "episodes": 2,
+    "detected": 2,
+    "blips": 2,
+    "blips_detected": 0,
+    "fragments": 2,
+    "fragments_detected": 2,
+    "detection_rate": 1.0,
+    "delay_p50": 2.5,
+    "delay_p50_detected": 2.5,
+    "delay_p95_detected": 2.95,
+    "by_class": {
+     "SLOW_HTTP": {
+      "sum": 2,
+      "count": 2
+     }
+    }
+   },
+   "holdout/roq default": {
+    "incident_fpr": 0.62,
+    "incident_fpr_clean": NaN,
+    "false_incidents": 0,
+    "false_per_host_hour": 0.0,
+    "episodes": 10,
+    "detected": 9,
+    "blips": 0,
+    "blips_detected": 0,
+    "fragments": 10,
+    "fragments_detected": 9,
+    "detection_rate": 0.9,
+    "delay_p50": 20.0,
+    "delay_p50_detected": 19.0,
+    "delay_p95_detected": 23.4,
+    "by_class": {
+     "ROQ": {
+      "sum": 9,
+      "count": 10
+     }
+    }
+   }
   }
  },
  "roqedge": {
@@ -6143,6 +7104,967 @@
     "delay_p50": 4.0,
     "delay_p50_detected": 4.0,
     "delay_p95_detected": 15.3,
+    "by_class": {
+     "ROQ": {
+      "sum": 10,
+      "count": 10
+     }
+    }
+   }
+  },
+  "XGB+FRE": {
+   "chosen": {
+    "theta_w": 0.5,
+    "theta_i": 0.5,
+    "k_high": 1
+   },
+   "val_chosen": {
+    "incident_fpr": 0.00206,
+    "incident_fpr_clean": 0.000119,
+    "false_incidents": 0,
+    "false_per_host_hour": 0.0,
+    "episodes": 18,
+    "detected": 18,
+    "blips": 1,
+    "blips_detected": 0,
+    "fragments": 20,
+    "fragments_detected": 20,
+    "detection_rate": 1.0,
+    "delay_p50": 2.0,
+    "delay_p50_detected": 2.0,
+    "delay_p95_detected": 13.45,
+    "by_class": {
+     "BRUTE_FORCE": {
+      "sum": 2,
+      "count": 2
+     },
+     "PORTSCAN": {
+      "sum": 5,
+      "count": 5
+     },
+     "ROQ": {
+      "sum": 8,
+      "count": 8
+     },
+     "SLOW_HTTP": {
+      "sum": 1,
+      "count": 1
+     },
+     "VOLUMETRIC_DOS": {
+      "sum": 2,
+      "count": 2
+     }
+    }
+   },
+   "val_grid": [
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.5,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 2.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.5,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 2.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.5,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.5,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.5,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.6,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.6,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.6,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.6,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.6,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.7,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.7,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.7,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.7,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.7,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.8,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.8,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.8,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.8,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.8,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.9,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 0.8888888888888888,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.9,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 0.8888888888888888,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.9,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 0.8888888888888888,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.9,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 0.8888888888888888,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.3,
+      "theta_i": 0.9,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00023789699060306887,
+     "detection_rate": 0.8888888888888888,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.5,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 2.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.5,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 2.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.5,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.5,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.5,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.6,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.6,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.6,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.6,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.6,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.7,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.7,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.7,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.7,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.7,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.8,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.8,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.8,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.8,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.8,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.9,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 0.8888888888888888,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.9,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 0.8888888888888888,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.9,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 0.8888888888888888,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.9,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 0.8888888888888888,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.4,
+      "theta_i": 0.9,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00016652789342214822,
+     "detection_rate": 0.8888888888888888,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.5,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 2.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.5,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 2.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.5,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.5,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.5,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.6,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.6,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.6,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.6,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.6,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.7,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.7,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.7,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 3.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.7,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 1.0,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.7,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.8,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.8,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.8,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.8,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 4.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.8,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 0.9444444444444444,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.9,
+      "k_high": 1
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 0.8888888888888888,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.9,
+      "k_high": 2
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 0.8888888888888888,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.9,
+      "k_high": 3
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 0.8888888888888888,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.9,
+      "k_high": 4
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 0.8888888888888888,
+     "delay_p50_detected": 5.0
+    },
+    {
+     "params": {
+      "theta_w": 0.5,
+      "theta_i": 0.9,
+      "k_high": 5
+     },
+     "incident_fpr_clean": 0.00011894849530153443,
+     "detection_rate": 0.8888888888888888,
+     "delay_p50_detected": 5.0
+    }
+   ],
+   "test chosen": {
+    "incident_fpr": 0.001924,
+    "incident_fpr_clean": 0.000105,
+    "false_incidents": 0,
+    "false_per_host_hour": 0.0,
+    "episodes": 34,
+    "detected": 34,
+    "blips": 4,
+    "blips_detected": 0,
+    "fragments": 47,
+    "fragments_detected": 42,
+    "detection_rate": 1.0,
+    "delay_p50": 2.0,
+    "delay_p50_detected": 2.0,
+    "delay_p95_detected": 4.35,
+    "by_class": {
+     "BRUTE_FORCE": {
+      "sum": 2,
+      "count": 2
+     },
+     "PORTSCAN": {
+      "sum": 10,
+      "count": 10
+     },
+     "ROQ": {
+      "sum": 15,
+      "count": 15
+     },
+     "SLOW_HTTP": {
+      "sum": 4,
+      "count": 4
+     },
+     "VOLUMETRIC_DOS": {
+      "sum": 3,
+      "count": 3
+     }
+    }
+   },
+   "holdout/slowloris_man_if chosen": {
+    "incident_fpr": 0.510172,
+    "incident_fpr_clean": 0.467153,
+    "false_incidents": 21,
+    "false_per_host_hour": 118.309859,
+    "episodes": 2,
+    "detected": 2,
+    "blips": 2,
+    "blips_detected": 2,
+    "fragments": 2,
+    "fragments_detected": 2,
+    "detection_rate": 1.0,
+    "delay_p50": 1.5,
+    "delay_p50_detected": 1.5,
+    "delay_p95_detected": 1.95,
+    "by_class": {
+     "SLOW_HTTP": {
+      "sum": 2,
+      "count": 2
+     }
+    }
+   },
+   "holdout/roq chosen": {
+    "incident_fpr": 0.76,
+    "incident_fpr_clean": NaN,
+    "false_incidents": 0,
+    "false_per_host_hour": 0.0,
+    "episodes": 10,
+    "detected": 10,
+    "blips": 0,
+    "blips_detected": 0,
+    "fragments": 10,
+    "fragments_detected": 10,
+    "detection_rate": 1.0,
+    "delay_p50": 2.5,
+    "delay_p50_detected": 2.5,
+    "delay_p95_detected": 9.85,
+    "by_class": {
+     "ROQ": {
+      "sum": 10,
+      "count": 10
+     }
+    }
+   },
+   "test default": {
+    "incident_fpr": 0.002124,
+    "incident_fpr_clean": 0.000141,
+    "false_incidents": 0,
+    "false_per_host_hour": 0.0,
+    "episodes": 34,
+    "detected": 34,
+    "blips": 4,
+    "blips_detected": 0,
+    "fragments": 47,
+    "fragments_detected": 39,
+    "detection_rate": 1.0,
+    "delay_p50": 3.0,
+    "delay_p50_detected": 3.0,
+    "delay_p95_detected": 24.5,
+    "by_class": {
+     "BRUTE_FORCE": {
+      "sum": 2,
+      "count": 2
+     },
+     "PORTSCAN": {
+      "sum": 10,
+      "count": 10
+     },
+     "ROQ": {
+      "sum": 15,
+      "count": 15
+     },
+     "SLOW_HTTP": {
+      "sum": 4,
+      "count": 4
+     },
+     "VOLUMETRIC_DOS": {
+      "sum": 3,
+      "count": 3
+     }
+    }
+   },
+   "holdout/slowloris_man_if default": {
+    "incident_fpr": 0.267606,
+    "incident_fpr_clean": 0.211679,
+    "false_incidents": 9,
+    "false_per_host_hour": 50.704225,
+    "episodes": 2,
+    "detected": 2,
+    "blips": 2,
+    "blips_detected": 2,
+    "fragments": 2,
+    "fragments_detected": 2,
+    "detection_rate": 1.0,
+    "delay_p50": 2.0,
+    "delay_p50_detected": 2.0,
+    "delay_p95_detected": 2.9,
+    "by_class": {
+     "SLOW_HTTP": {
+      "sum": 2,
+      "count": 2
+     }
+    }
+   },
+   "holdout/roq default": {
+    "incident_fpr": 0.8,
+    "incident_fpr_clean": NaN,
+    "false_incidents": 0,
+    "false_per_host_hour": 0.0,
+    "episodes": 10,
+    "detected": 10,
+    "blips": 0,
+    "blips_detected": 0,
+    "fragments": 10,
+    "fragments_detected": 10,
+    "detection_rate": 1.0,
+    "delay_p50": 4.5,
+    "delay_p50_detected": 4.5,
+    "delay_p95_detected": 17.0,
     "by_class": {
      "ROQ": {
       "sum": 10,

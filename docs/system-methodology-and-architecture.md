@@ -86,6 +86,8 @@ FRE addresses windows where benign bursts and low-rate attacks overlap in featur
 
 Ablation: FRE is evaluated against (i) RF alone, (ii) RF plus fuzzy features without the ED step, and (iii) full FRE. This shows what each stage contributes.
 
+**Decision input (added in task 4.3).** The buffer is fed the mean of the XGBoost and FRE class probabilities, not XGBoost alone. On the unseen MAN-IF network, XGBoost alone puts 43–46% of benign seconds into an incident; FRE seldom flags them, and the mean keeps XGBoost's test-split detection. Design Spec §4 has the details and the hold-out caveat.
+
 ---
 
 ## 4. Stealthy Low-Rate Threat Detection (Objective 3)

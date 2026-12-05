@@ -152,7 +152,11 @@ For each (window, destination):
    - a 9-rule Mamdani rule base producing a fuzzy suspicion score s_fuzzy ∈ [0, 1];
    - a Random Forest on [selected features ‖ 9 membership degrees ‖ s_fuzzy];
    - Euclidean-distance prototype matching, used only when the prediction is ambiguous.
-3. **Temporal decision buffer**: one buffer per protected destination (§5.5).
+3. **Decision input (added in task 4.3)**: the buffer and the reported threat type use the **mean of the XGBoost and FRE class probabilities** (`src/models/ensemble.py`). P_attack and the threat type follow from it as in step 1.
+   - **Why:** on the unseen MAN-IF Slowloris network, XGBoost alone calls many busy-server benign seconds VOLUMETRIC_DOS, and 43–46% of benign seconds end up in INCIDENT. FRE seldom flags them. The mean keeps XGBoost's test-split episode detection. See `reports/incidents.md`.
+   - **Caveat:** this choice was made after MAN-IF had been inspected, so MAN-IF is no longer a blind hold-out for the deployed model.
+   - **Cost:** inference runs both models, and the edge benchmark measures them together.
+4. **Temporal decision buffer**: one buffer per protected destination (§5.5).
 
 ---
 
@@ -284,7 +288,7 @@ Accuracy is reported for completeness but is **not** a headline metric, because 
 - **Delay.** End of the first INCIDENT window minus the episode start, in whole seconds. For selection, missed episodes count as an infinite delay.
 - **False incident.** A run of INCIDENT windows of one destination with no attack or MIXED window of that destination from 10 s before the run to its end. Per host-hour = false incidents / (BENIGN windows / 3600).
 - **Threshold tuning.** θ_W ∈ {0.3, 0.4, 0.5}, θ_I ∈ {0.5, …, 0.9} and the persistence count k ∈ {1, …, 5} (θ_W ≤ θ_I) are swept on the validation split. The chosen point has a clean incident FPR ≤ 0.085% and the lowest median delay, then the highest detection rate, then the lowest FPR. It is scored once on test and on the hold-outs, next to the defaults of §5.5.
-- **Deployed operating point.** The §5.5 defaults are kept when they already meet every validation target. They do for XGBoost: 100% of validation episodes detected, clean FPR ≤ 0.02%, median delay 3 s. The sweep's point, persistence k = 1, is 1 s faster but removes the persistence guard that §5.5 relies on. See `reports/incidents.md`.
+- **Deployed operating point.** The §5.5 defaults are kept when they already meet every validation target. They do for XGBoost and for the decision model (the mean of XGBoost and FRE, §4): 100% of validation episodes detected, clean FPR ≤ 0.04%, median delay 3 s. The sweep's point, persistence k = 1, is 1 s faster but removes the persistence guard that §5.5 relies on. See `reports/incidents.md`.
 
 ### 6.2 Literature reference values (*reported in prior work*; cite the source paper next to each in the report)
 

@@ -1,0 +1,16 @@
+roq test: macro-F1 0.9583, benign FPR 0.00085, recall {'BENIGN': 0.999, 'VOLUMETRIC_DOS': 0.903, 'SLOW_HTTP': 0.906, 'ROQ': 0.985, 'PORTSCAN': 0.916, 'BRUTE_FORCE': 0.988}
+roq test/without_scan: macro-F1 0.9415, benign FPR 0.00086, recall {'BENIGN': 0.999, 'VOLUMETRIC_DOS': 0.903, 'SLOW_HTTP': 0.906, 'ROQ': 0.985, 'PORTSCAN': 0.753, 'BRUTE_FORCE': 0.988}
+roq test/cic: macro-F1 0.9456, benign FPR 6e-05, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.903, 'SLOW_HTTP': 0.905, 'PORTSCAN': 0.753, 'BRUTE_FORCE': 0.988}
+roq test/slowloris: macro-F1 0.971, benign FPR 0.00957, recall {'BENIGN': 0.99, 'SLOW_HTTP': 0.912}
+roq test/roq: macro-F1 0.9444, benign FPR 0.05761, recall {'BENIGN': 0.942, 'ROQ': 0.985}
+roq test/scan: macro-F1 1.0, benign FPR 0.0, recall {'BENIGN': 1.0, 'PORTSCAN': 1.0}
+roq holdout/slowloris_man_if: macro-F1 0.7795, benign FPR 0.18466, recall {'BENIGN': 0.815, 'SLOW_HTTP': 0.862}
+roq holdout/roq: macro-F1 0.5768, benign FPR 0.16, recall {'BENIGN': 0.84, 'ROQ': 0.538}
+roqedge test: macro-F1 0.9561, benign FPR 0.00071, recall {'BENIGN': 0.999, 'VOLUMETRIC_DOS': 0.912, 'SLOW_HTTP': 0.925, 'ROQ': 0.998, 'PORTSCAN': 0.863, 'BRUTE_FORCE': 0.993}
+roqedge test/without_scan: macro-F1 0.9315, benign FPR 0.00072, recall {'BENIGN': 0.999, 'VOLUMETRIC_DOS': 0.912, 'SLOW_HTTP': 0.925, 'ROQ': 0.998, 'PORTSCAN': 0.642, 'BRUTE_FORCE': 0.993}
+roqedge test/cic: macro-F1 0.9305, benign FPR 4e-05, recall {'BENIGN': 1.0, 'VOLUMETRIC_DOS': 0.912, 'SLOW_HTTP': 0.926, 'PORTSCAN': 0.642, 'BRUTE_FORCE': 0.993}
+roqedge test/slowloris: macro-F1 0.9721, benign FPR 0.00957, recall {'BENIGN': 0.99, 'SLOW_HTTP': 0.912}
+roqedge test/roqedge: macro-F1 0.9568, benign FPR 0.04854, recall {'BENIGN': 0.951, 'ROQ': 0.998}
+roqedge test/scanedge: macro-F1 1.0, benign FPR 0.0, recall {'BENIGN': 1.0, 'PORTSCAN': 1.0}
+roqedge holdout/slowloris_man_if: macro-F1 0.652, benign FPR 0.36933, recall {'BENIGN': 0.631, 'SLOW_HTTP': 0.879}
+roqedge holdout/roq: macro-F1 0.6894, benign FPR 0.45, recall {'BENIGN': 0.55, 'ROQ': 0.846}

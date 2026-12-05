@@ -23,13 +23,14 @@ import pandas as pd  # noqa: E402
 from src.datasets.splits import load  # noqa: E402
 from src.engine.decision_buffer import K_HIGH, THETA_I, THETA_W  # noqa: E402
 from src.engine.incidents import metrics, replay  # noqa: E402
+from src.models.ensemble import MeanModel  # noqa: E402
 from src.models.train import SCAN_VIEW  # noqa: E402
 
 TARGET_FPR = 0.00085                    # Design Spec §6.1 (selection rule there too)
 GRID = [dict(theta_w=w, theta_i=i, k_high=k) for w, i, k in
         itertools.product((0.3, 0.4, 0.5), (0.5, 0.6, 0.7, 0.8, 0.9), (1, 2, 3, 4, 5)) if w <= i]
 DEFAULT = dict(theta_w=THETA_W, theta_i=THETA_I, k_high=K_HIGH)
-MODELS = ("RF", "XGB", "FRE")
+MODELS = ("RF", "XGB", "FRE", "XGB+FRE")
 OUT = "reports/incidents"
 
 
@@ -40,6 +41,8 @@ def all_windows(view):
 
 
 def p_attack(name, view, df):
+    if name == "XGB+FRE":
+        return 1 - MeanModel.load(view).predict_proba(df)[:, 0]
     m = joblib.load(f"models/{name.lower()}_{view}.joblib")
     P = m.predict_proba(df) if name == "FRE" else m["model"].predict_proba(df[m["features"]])
     return 1 - P[:, 0]

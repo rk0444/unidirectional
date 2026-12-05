@@ -131,7 +131,7 @@ ids-unidirectional/
   - a `pcapy-ng` capture thread with a BPF filter;
   - a bounded queue (65,536) with a drop counter;
   - a processing thread;
-  - batched inference at each window boundary;
+  - batched inference at each window boundary with the decision model (`src/models/ensemble.py`: mean of XGBoost and FRE, Design Spec §4);
   - the degraded-window flag when drops exceed 1%.
 - **4.5** Write the FastAPI server: `/ws/events` and the REST endpoints, using the alert payload schema from Design Spec §7.3.
 
@@ -145,7 +145,7 @@ ids-unidirectional/
 
 **Tasks**
 - **5.1** Build the dashboard UI (vanilla JS, Chart.js and pre-built Tailwind): live incident feed, decision-buffer panel, evidence time series and telemetry gauges (CPU % of the core, RSS, µs/packet, ms/window, drop rate).
-- **5.2** Run the edge benchmarks in the capped container (`--cpus=1.0 --memory=512m --memory-swap=512m`), one process per model, covering:
+- **5.2** Run the edge benchmarks in the capped container (`--cpus=1.0 --memory=512m --memory-swap=512m`), one process per model, plus the deployed decision model (XGBoost + FRE together), covering:
   - per-packet cost;
   - sustained throughput, raising the `tcpreplay --pps` rate until drops exceed 0.1%;
   - per-window inference p50/p95;

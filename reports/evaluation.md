@@ -115,6 +115,21 @@ Set sizes: MAN-IF 697 windows (58 SLOW_HTTP). RoQ hold-out 470 windows (370 ROQ)
   - The edge view, in front of the bottleneck, does clearly better than the victim view for every model.
   - The hold-out's "benign" windows are only the 100 seconds right after its episodes, which still carry pulses in the 10 s memory. Their FPR measures how fast the memory clears, not false alarms on quiet traffic.
 
+## Decision model: mean of XGBoost and FRE (added in task 4.3)
+
+The deployed decision model averages the class probabilities of XGBoost and FRE (`src/models/ensemble.py`, Design Spec §4), because XGBoost alone raises too many false alarms on the unseen MAN-IF network. It is reproduced with `python -m src.models.ensemble`, and the output is in `reports/ensemble-output.txt` and `reports/ensemble.json`. Seed 0 only.
+
+| View | Model | Full test | Test without scan run | SLOW_HTTP recall | ROQ recall | MAN-IF benign FPR | RoQ hold-out recall |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| victim | Mean XGB+FRE | 0.958 | 0.942 | 0.91 | 0.99 | 18.5% | 0.54 |
+| victim | XGBoost | 0.960 | 0.945 | 0.93 | 0.98 | 42.6% | 0.57 |
+| edge | Mean XGB+FRE | 0.956 | 0.932 | 0.93 | 1.00 | 36.9% | 0.85 |
+| edge | XGBoost | 0.958 | 0.936 | 0.93 | 0.99 | 46.0% | 0.78 |
+
+- **The mean costs 0.2–0.4 pp of macro-F1.** It still meets the 0.95 macro-F1 target and the 0.90 recall targets. Victim SLOW_HTTP recall is 0.906, close to that limit.
+- **At window level, the mean flags fewer of MAN-IF's benign windows.** At incident level the drop is larger, because the buffer filters out the windows the two models disagree on: 43% → 3.7% (victim) and 46% → 21% (edge). See `reports/incidents.md`.
+- **MAN-IF is no longer a blind hold-out for the mean.** The mean was chosen after MAN-IF had been inspected.
+
 ## Overall
 - **Best model: XGBoost.**
   - On the full test split: macro-F1 0.954–0.960 (victim) and 0.958–0.959 (edge) over 3 seeds; SLOW_HTTP recall 0.93, ROQ recall 0.98–0.99, benign FPR ≤ 0.1%.
