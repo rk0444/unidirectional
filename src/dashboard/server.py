@@ -90,7 +90,8 @@ def create_app(det: Detector, start):
     def health():
         return {"status": "error" if det.error else "ok", "error": det.error, "packets": det.packets,
                 "uptime_s": round(time.time() - t_start, 1), "alerts": len(hub.alerts),
-                "clients": len(hub.clients), "last_window": det.telemetry.get("window_start_iso")}
+                "clients": len(hub.clients), "last_window": det.telemetry.get("window_start_iso"),
+                "thresholds": det.thresholds}
 
     @app.websocket("/ws/events")
     async def events(ws: WebSocket):

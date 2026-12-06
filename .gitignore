@@ -28,3 +28,6 @@ Thumbs.db
 .vscode/
 .idea/
 .env
+
+# Build tools (Tailwind standalone CLI, task 5.1)
+tools/

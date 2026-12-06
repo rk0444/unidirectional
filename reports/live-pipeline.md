@@ -65,7 +65,7 @@ RoQ-testbed benign windows reach s_fuzzy ≥ 0.6 in 99–100% of seconds. So the
 - `/api/v1/alerts?since=` returns alerts from a ring buffer of the last 1,000.
 - `/api/v1/telemetry`.
 - `/api/v1/health`: reports `error` if the capture or processing thread failed, plus the packets seen.
-- `/` will serve the dashboard (task 5.1).
+- `/` serves the dashboard (task 5.1, below).
 
 **Demo setup.** A 180 s slice of the port-scan edge capture was replayed with `tcpreplay` into an `internal: true` Docker network:
 - the slice holds a 30 s baseline, then a stealth, a connect and a UDP scan;
@@ -92,3 +92,23 @@ RoQ-testbed benign windows reach s_fuzzy ≥ 0.6 in 99–100% of seconds. So the
 - **Memory.** RSS is 219 MB, above the ≤ 200 MB target (stretch ≤ 128 MB). Both models, pandas and FastAPI are loaded. This is measured on Docker Desktop, not yet with the 512 MB cap.
 - **Packet cost.** 56 µs is just above the ≤ 50 µs mean target.
 - **Throughput.** The ≥ 10,000 packets/s target is still unmeasured; the demo ran at only about 550 packets/s.
+
+## Task 5.1: dashboard UI
+
+**Code.** `src/dashboard/static/` (`index.html`, `app.js`, pre-built `app.css`, Chart.js 4.6.2 in `vendor/`). No CDN and no Node.js: the CSS is built with the Tailwind v3.4.17 standalone CLI, which is kept out of git in `tools/`:
+
+```
+tools/tailwindcss.exe -c src/dashboard/tailwind.config.js -i src/dashboard/input.css -o src/dashboard/static/app.css --minify
+```
+
+Rebuild it after changing classes in the HTML or JS.
+
+**Panels.**
+- **Telemetry tiles** for the last closed window: CPU, RSS, parse + features per packet, window inference and drop rate, each marked against its Design Spec §6 target (drop rate: the 1% degraded-window rule).
+- **Incident feed**, newest first: time, host, threat (or "cleared"), severity, P(attack), top 3 sources with packet share. Selecting a row selects the host.
+- **Decision buffer** of the selected host: state, fuzzy suspicion, ED use, the last 5 P(attack) values, and S(t) with the θ_W and θ_I lines.
+- **Evidence** for the selected host's alert windows: packets, distinct source ports, 5-tuple entropy with the small-PSH ratio (both 0–1), sub-bin CV, and stacked TCP flags. Only alert windows are sent, so the lines break where windows are not consecutive.
+
+The page backfills from `/api/v1/alerts`, then follows `/ws/events` and reconnects every 2 s if the socket closes. All alert text is set with `textContent`.
+
+**Checked** in a browser against `--pcap data/raw/demo/demo.pcap` (63 alerts), at narrow and wide widths. In file mode the replay runs flat out, so the tiles read about 100% CPU and 91 µs per packet: those are not edge measurements (task 5.2).

@@ -367,11 +367,14 @@ Example: a slow-HTTP window, taken from the reference-implementation test.
   "severity": "HIGH",
   "degraded_window": false,
   "evidence": {
+    "pkt_count": 140,
+    "h_5tuple_norm": 1.0,
     "distinct_src_ports": 140,
     "distinct_dst_ports": 1,
     "small_psh_ratio": 1.0,
-    "h_5tuple_norm": 1.0,
-    "iat_std_ms": 0.0
+    "subbin_cv": 0.05,
+    "iat_std_ms": 0.0,
+    "cnt_syn": 0, "cnt_ack": 140, "cnt_fin": 0, "cnt_rst": 0, "cnt_psh": 140
   },
   "edge_telemetry": {
     "cpu_pct_of_core": 18.4,

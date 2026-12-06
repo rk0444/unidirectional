@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unidirectional IDS — live monitor</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="viz-root min-h-screen bg-page text-ink font-sans">
+  <header class="flex flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4 border-b border-line">
+    <h1 class="text-lg font-semibold">Unidirectional IDS</h1>
+    <span id="conn" class="pill" role="status">connecting…</span>
+    <p id="health" class="text-sm text-ink2 tabular-nums"></p>
+  </header>
+
+  <main class="p-6 space-y-6">
+    <section aria-labelledby="tele-h">
+      <h2 id="tele-h" class="section-h">Edge telemetry <span class="font-normal text-ink2">(last closed window)</span></h2>
+      <div id="tiles" class="grid grid-cols-2 md:grid-cols-5 gap-3"></div>
+    </section>
+
+    <div class="grid gap-6 xl:grid-cols-5">
+      <section class="card xl:col-span-3" aria-labelledby="feed-h">
+        <h2 id="feed-h" class="section-h">Live incident feed</h2>
+        <p class="text-xs text-ink2 mb-2">Newest first. Select a row to inspect that host.</p>
+        <div class="overflow-auto max-h-[28rem]">
+          <table class="w-full text-sm">
+            <thead class="text-left text-ink2 sticky top-0 bg-surface">
+              <tr><th class="th">Time</th><th class="th">Host</th><th class="th">Threat</th><th class="th">Severity</th>
+                  <th class="th text-right">P(attack)</th><th class="th">Top sources (share)</th></tr>
+            </thead>
+            <tbody id="feed"></tbody>
+          </table>
+          <p id="feed-empty" class="text-sm text-ink2 py-6 text-center">No alerts yet.</p>
+        </div>
+      </section>
+
+      <section class="card xl:col-span-2" aria-labelledby="buf-h">
+        <h2 id="buf-h" class="section-h">Decision buffer — <span id="host" class="tabular-nums">no host selected</span></h2>
+        <dl class="grid grid-cols-3 gap-2 text-sm mb-3">
+          <div><dt class="text-ink2 text-xs">State</dt><dd id="state">–</dd></div>
+          <div><dt class="text-ink2 text-xs">Fuzzy suspicion</dt><dd id="fuzzy" class="tabular-nums">–</dd></div>
+          <div><dt class="text-ink2 text-xs">ED resolution</dt><dd id="ed">–</dd></div>
+        </dl>
+        <h3 class="chart-h">Last 5 window probabilities (P<sub>attack</sub>, oldest → newest)</h3>
+        <div class="relative h-40"><canvas id="c-buf" aria-label="Bar chart of the last five attack probabilities"></canvas></div>
+        <h3 class="chart-h mt-4">Aggregated score S(t)</h3>
+        <div class="relative h-40"><canvas id="c-score" aria-label="Line chart of the aggregated score with warning and incident thresholds"></canvas></div>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="ev-h">
+      <h2 id="ev-h" class="section-h">Evidence — alert windows of the selected host</h2>
+      <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+        <figure><figcaption class="chart-h">Packets per window</figcaption><div class="relative h-36"><canvas id="c-pkt" aria-label="Packets per window"></canvas></div></figure>
+        <figure><figcaption class="chart-h">Distinct source ports</figcaption><div class="relative h-36"><canvas id="c-ports" aria-label="Distinct source ports per window"></canvas></div></figure>
+        <figure><figcaption class="chart-h">5-tuple entropy and small-PSH ratio (0–1)</figcaption><div class="relative h-36"><canvas id="c-ratio" aria-label="Normalised 5-tuple entropy and small PSH ratio"></canvas></div></figure>
+        <figure><figcaption class="chart-h">Sub-bin CV (burstiness)</figcaption><div class="relative h-36"><canvas id="c-cv" aria-label="Sub-bin coefficient of variation"></canvas></div></figure>
+        <figure><figcaption class="chart-h">TCP flags per window</figcaption><div class="relative h-36"><canvas id="c-flags" aria-label="Stacked TCP flag counts per window"></canvas></div></figure>
+      </div>
+      <details class="mt-4 text-sm">
+        <summary class="cursor-pointer text-ink2">Show the latest evidence as a table</summary>
+        <table class="mt-2 text-sm tabular-nums"><tbody id="ev-table"></tbody></table>
+      </details>
+    </section>
+  </main>
+
+  <script src="vendor/chart.umd.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

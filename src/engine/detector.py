@@ -33,7 +33,7 @@ import psutil
 from src.capture.parser import parse
 from src.capture.pcap_reader import iter_pcap
 from src.datasets.build_windows import resegment
-from src.engine.decision_buffer import INCIDENT, LEGIT, THETA_W, WARNING, BufferBank
+from src.engine.decision_buffer import INCIDENT, LEGIT, THETA_I, THETA_W, WARNING, BufferBank
 from src.features.window_features import FEATURES, WINDOW_S, WindowAggregator
 from src.labels.window_labels import CLASSES
 
@@ -41,7 +41,9 @@ QUEUE_MAX = 65_536
 DEGRADED = 0.01            # drop share above which a window is flagged degraded
 GRACE_S = 0.2              # live: close a window this long after its end if no later packet came
 SNAPLEN = 160              # Ethernet + max IP and TCP headers: the parser reads headers only
-EVIDENCE = ["distinct_src_ports", "distinct_dst_ports", "small_psh_ratio", "h_5tuple_norm", "iat_std_ms"]
+# Dashboard evidence panel (Methodology §6): volume, entropy, dispersion, slow-HTTP and burst signs, flag mix
+EVIDENCE = ["pkt_count", "h_5tuple_norm", "distinct_src_ports", "distinct_dst_ports", "small_psh_ratio", "subbin_cv",
+            "iat_std_ms", "cnt_syn", "cnt_ack", "cnt_fin", "cnt_rst", "cnt_psh"]
 PROTO = {6: "TCP", 17: "UDP", 1: "ICMP"}
 STOP = object()
 
@@ -85,6 +87,7 @@ class Detector:
         self.agg = WindowAggregator(is_protected)
         self.bank = BufferBank(**buffer_params)
         self.theta_w = self.bank.params.get("theta_w", THETA_W)
+        self.thresholds = {"theta_w": self.theta_w, "theta_i": self.bank.params.get("theta_i", THETA_I)}
         self.sources = defaultdict(Counter)          # (window, dst) -> (src, dport, proto) -> packets
         self.prev = {}                               # dst -> last emitted state
         self.n_events = 0

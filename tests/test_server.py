@@ -54,5 +54,7 @@ def test_alerts_reach_websocket_and_rest(tmp_path):
         assert [a["event_id"] for a in rest] == [a["event_id"] for a in alerts]
         assert get("/api/v1/alerts?since=" + alerts[1]["timestamp_iso"])[0]["event_id"] == alerts[2]["event_id"]
         assert "drop_rate" in get("/api/v1/telemetry")
+        for path in ("/", "/app.js", "/app.css", "/vendor/chart.umd.min.js"):     # task 5.1 dashboard assets
+            assert urllib.request.urlopen(base + path, timeout=5).status == 200
     finally:
         server.should_exit = True

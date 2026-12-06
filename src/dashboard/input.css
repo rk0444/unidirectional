@@ -1,0 +1,30 @@
+/* Tailwind source for src/dashboard/static/app.css (task 5.1). Rebuild after editing the HTML/JS:
+   tools/tailwindcss.exe -c src/dashboard/tailwind.config.js -i src/dashboard/input.css -o src/dashboard/static/app.css --minify */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Chart chrome and ink: dark reference palette (dataviz skill, references/palette.md) */
+.viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface: #191919;
+  --ink: #efefef;
+  --ink2: #9c9c9c;
+  --line: #303030;
+  --good: #0aac23;
+  --warning: #fbb315;
+  --serious: #f18a59;
+  --critical: #dc3c3d;
+}
+
+@layer components {
+  .card { @apply rounded-lg bg-surface p-4 border border-line; }
+  .section-h { @apply text-sm font-semibold mb-2; }
+  .chart-h { @apply text-xs text-ink2 mb-1; }
+  .th { @apply px-2 py-1.5 font-medium text-xs border-b border-line; }
+  .td { @apply px-2 py-1.5 border-b border-line align-top; }
+  .pill { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs border border-line; }
+  .tile { @apply rounded-lg bg-surface border border-line p-3; }
+  .row-sel { @apply bg-white/5; }
+}
