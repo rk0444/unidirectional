@@ -1,9 +1,7 @@
-# Tree-model edge runtime image (no PyTorch here)
+# Tree-model edge runtime image (no PyTorch). Models run from exported arrays (src/models/edge.py), so
+# scikit-learn, pandas and joblib stay in the dev image: they cost about 100 MB of RSS (reports/edge_benchmark.md).
 numpy>=1.26,<3
-pandas>=2.1
-scikit-learn>=1.4
 xgboost-cpu>=2.1   # CPU-only build of xgboost (same import); avoids ~650 MB of CUDA/NCCL libs
-joblib>=1.3
 dpkt>=1.9.8
 pcapy-ng>=1.0.9; sys_platform != "win32"   # live capture runs on Linux only; needs MSVC + Npcap SDK on Windows
 fastapi>=0.110

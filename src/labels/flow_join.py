@@ -20,8 +20,6 @@ import sys
 from collections import Counter
 from datetime import datetime, timezone
 
-import pandas as pd
-
 from src.capture.parser import parse
 from src.capture.pcap_reader import iter_pcap
 
@@ -84,6 +82,7 @@ class FlowIndex:
     COLS = ["src_addr", "src_port", "dst_addr", "dst_port", "ip_prot", "timestamp", "flow_duration"]
 
     def __init__(self, csv_path):
+        import pandas as pd                          # lazy: the edge runtime imports this module, not pandas
         df = pd.read_csv(csv_path, usecols=self.COLS).sort_values("timestamp", kind="stable")
         self.flows = {}
         self.counts = Counter()

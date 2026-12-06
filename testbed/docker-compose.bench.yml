@@ -1,0 +1,43 @@
+# Task 5.2 live throughput: tcpreplay the demo slice at rising --pps into an internal network; the
+# detector + server (runtime image) runs capped like the edge box and captures it like a TAP; a probe
+# logs /health and /telemetry every second. Run from testbed/ (README, "Edge throughput benchmark").
+# Nothing leaves the internal network.
+networks:
+  bench:
+    internal: true
+    ipam: {config: [{subnet: 10.10.0.0/24}]}      # the capture's subnet (see docker-compose.demo.yml)
+services:
+  detector:
+    image: ids-edge
+    command: ["python-capture", "-m", "src.dashboard.server", "--iface", "eth0",
+              "--protect", "10.10.0.10/32", "--host", "0.0.0.0"]
+    cpus: 1.0
+    mem_limit: 512m
+    memswap_limit: 512m
+    cap_drop: [ALL]
+    cap_add: [NET_RAW, NET_ADMIN]
+    volumes: ["../models:/app/models:ro"]
+    networks: [bench]
+  probe:
+    image: ids-edge
+    command: ["python", "/bench/probe.py", "http://detector:8000", "/out/probe.jsonl"]
+    volumes: ["./bench:/bench:ro", "../data/raw/bench:/out"]
+    networks: [bench]
+  replay:
+    image: roq-testbed
+    cap_add: [NET_RAW, NET_ADMIN]
+    # Each round sends about ROUND_S seconds of packets at one rate, then pauses so the probe sees it end.
+    # The last sleep outlives the probe's 30 s idle stop: compose ends every service when the first one exits.
+    command:
+      - sh
+      - -c
+      - >-
+        tcprewrite --enet-dmac=ff:ff:ff:ff:ff:ff -i /pcap/demo.pcap -o /tmp/b.pcap && sleep $${BENCH_WAIT:-40} &&
+        n=$${PCAP_PACKETS:-100810};
+        for r in $${BENCH_RATES:-2000 5000 10000 15000 20000 30000}; do
+        l=$$(( (r * $${ROUND_S:-30} + n - 1) / n )); echo "ROUND rate=$$r loops=$$l start=$$(date +%s.%N)";
+        tcpreplay --preload-pcap --pps=$$r --loop=$$l -i eth0 /tmp/b.pcap 2>&1; echo "END $$(date +%s.%N)"; sleep 10;
+        done; sleep 60
+    environment: [BENCH_RATES, ROUND_S, BENCH_WAIT, PCAP_PACKETS]
+    volumes: ["../data/raw/demo:/pcap:ro"]
+    networks: [bench]

@@ -61,7 +61,7 @@
 - **XGBoost**: `XGBClassifier(tree_method="hist", n_jobs=1)`.
 - **FRE**: a custom `FREModel` class (trapezoids, Mamdani rules, centroid defuzzification, RF, k-means prototypes) written in NumPy and scikit-learn. `scikit-fuzzy` is optional and only used to cross-check during development.
 - **PyTorch (CPU build)**: only for the MLP baseline, with an optional BiGRU stretch. It is **not** installed in the tree-model runtime image, so it cannot inflate those memory figures.
-- **joblib**: model files that bundle the model, scaler, selected feature list and class list.
+- **joblib**: model files that bundle the model, scaler, selected feature list and class list. Dev image only: the edge runtime loads the same models exported to NumPy arrays (`src/models/edge.py`), so scikit-learn, pandas and joblib are not in the runtime image. Together they cost about 100 MB of RSS (task 5.2).
 
 ---
 
@@ -109,12 +109,9 @@
 ## 9. Pinned Dependencies (starting point)
 
 ```
-# requirements-runtime.txt  (tree-model edge image)
+# requirements-runtime.txt  (tree-model edge image; models run from exported arrays, src/models/edge.py)
 numpy>=1.26,<3
-pandas>=2.1
-scikit-learn>=1.4
 xgboost-cpu>=2.1   # CPU-only build of xgboost (same import); avoids ~650 MB of CUDA/NCCL libs
-joblib>=1.3
 dpkt>=1.9.8
 pcapy-ng>=1.0.9
 fastapi>=0.110
@@ -123,6 +120,9 @@ psutil>=5.9
 
 # requirements-dev.txt  (training, baselines, tests)
 -r requirements-runtime.txt
+pandas>=2.1
+scikit-learn>=1.4
+joblib>=1.3
 imbalanced-learn>=0.12
 torch>=2.2        # CPU wheel
 scikit-fuzzy>=0.4 # optional cross-check

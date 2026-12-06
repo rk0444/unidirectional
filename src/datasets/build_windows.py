@@ -16,8 +16,6 @@ import os
 import sys
 from collections import Counter, defaultdict
 
-import pandas as pd
-
 from src.capture.parser import parse
 from src.capture.pcap_reader import iter_pcap
 from src.features.window_features import FEATURES, WindowAggregator
@@ -84,6 +82,7 @@ def windows(pcap, is_protected, label, episodes=None, t_min=None):
 
 
 def save(rows, source, part):
+    import pandas as pd                              # lazy: the edge runtime imports resegment, not pandas
     df = pd.DataFrame(rows)
     df.insert(0, "part", part)
     df.insert(0, "source", source)

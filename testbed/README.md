@@ -75,7 +75,7 @@ It logs each episode to `data/raw/scan/scan_episodes.csv`. Override the defaults
 ## End-to-end demo (task 4.5)
 The full alert path: `tcpreplay` → capture → detector → `/ws/events`. It runs inside one more `internal: true` network (`docker-compose.demo.yml`). The demo uses three containers:
 - **replay** (testbed image): replays a 180 s slice of the port-scan run: a 30 s baseline, then stealth, connect and UDP scans. The destination MAC is rewritten to broadcast, so the bridge floods every frame to the sensor.
-- **detector** (`ids-edge` runtime image): `python-capture -m src.dashboard.server --iface eth0`. It has only NET_RAW and NET_ADMIN, and the models are mounted read-only.
+- **detector** (`ids-edge` runtime image): `python-capture -m src.dashboard.server --iface eth0`. It has only NET_RAW and NET_ADMIN, and the models are mounted read-only. It runs the exported edge models: run `python -m src.models.edge` once after training (task 5.2).
 - **client:** logs every WebSocket message with its receive time to `data/raw/demo/demo-events.jsonl`.
 
 ```
@@ -85,3 +85,17 @@ docker compose -f docker-compose.demo.yml up --abort-on-container-exit --exit-co
 docker compose -f docker-compose.demo.yml down -t 2
 python testbed/demo/report.py data/raw/demo/demo-events.jsonl
 ```
+
+## Edge throughput benchmark (task 5.2)
+
+The detector and server run capped like the edge box (1 CPU, 512 MB, no swap) and capture the demo slice, which `tcpreplay` replays at rising `--pps` rates for about 30 s each. A probe logs `/api/v1/health` and `/api/v1/telemetry` every second. Nothing leaves the `internal: true` network. Needs the `ids-edge` and `roq-testbed` images, the demo slice in `data/raw/demo/demo.pcap`, and the exported models (`python -m src.models.edge`).
+
+```
+mkdir -p ../data/raw/bench
+BENCH_RATES="2000 5000 10000 15000 20000 30000" docker compose -f docker-compose.bench.yml up --exit-code-from probe
+docker compose -f docker-compose.bench.yml logs replay --no-log-prefix > ../data/raw/bench/replay.log
+docker compose -f docker-compose.bench.yml down
+cd .. && python testbed/bench/report.py data/raw/bench/probe.jsonl data/raw/bench/replay.log
+```
+
+`ROUND_S` sets the seconds per rate. Results: `reports/edge_benchmark.md`.

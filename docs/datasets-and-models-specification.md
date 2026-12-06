@@ -142,7 +142,7 @@ All models are trained on the **RFE-selected window features** (Methodology §5.
 - **FRE:**
   - The RF reuses the task 3.2 RF settings with class weights rather than being searched again on the augmented input; SMOTE and weights tied in task 3.2.
   - α is chosen on validation from {0.25, 0.5, 0.75}, with ties going to 0.5.
-- **Model files:** one per RoQ sensor view: `models/<dt|rf|xgb>_<view>.joblib`, `fre_<view>.joblib`, `mlp_<view>.pt`.
+- **Model files:** one per RoQ sensor view: `models/<dt|rf|xgb>_<view>.joblib`, `fre_<view>.joblib`, `mlp_<view>.pt`. The edge runtime uses the same tree models exported to `models/edge_<dt|rf|xgb|fre>_<view>.npz` (task 5.2, `src/models/edge.py`), which predict the same probabilities without scikit-learn.
 
 ### 3.1 Decision Tree (CART)
 - `criterion='gini'`, `class_weight='balanced'`.

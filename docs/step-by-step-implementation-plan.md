@@ -44,7 +44,7 @@ A 10-week plan in five phases. Every target referred to here is defined in the *
 ```
 ids-unidirectional/
 ├── data/                  # raw/ (PCAPs, CSVs - not in git), windows/ (parquet), splits/
-├── models/                # per RoQ view: dt_<view>.joblib, rf_<view>.joblib, xgb_<view>.joblib, fre_<view>.joblib, mlp_<view>.pt
+├── models/                # per RoQ view: dt_<view>.joblib, rf_<view>.joblib, xgb_<view>.joblib, fre_<view>.joblib, mlp_<view>.pt; edge_<kind>_<view>.npz (edge runtime)
 ├── src/
 │   ├── capture/           # pcap_reader.py, live_capture.py, parser.py
 │   ├── features/          # window_features.py (WindowAggregator)
@@ -154,6 +154,8 @@ ids-unidirectional/
   - model size.
 
   Optionally repeat on the 1 vCPU / 512 MB VM, and on a Raspberry Pi 4 if one is available.
+
+  *Outcome:* `reports/edge_benchmark.md`. Every target is met: 18.8 µs per packet, 25,000 packets/s sustained, 3.9 ms p95 per window, 111 MB RSS. Meeting the memory target needed one change: the runtime predicts from models exported to NumPy arrays (`src/models/edge.py`), without scikit-learn and pandas, which cost about 100 MB of RSS. The optional VM and Raspberry Pi runs were not done.
 - **5.3** Fill in the results tables and compare them with the literature reference values (cited, clearly labelled as prior work).
 - **5.4** Write the report:
   - limitations: out-of-scope attack classes, drops under extreme floods, adversarial evasion, dataset bias;

@@ -89,6 +89,7 @@ def create_app(det: Detector, start):
     @app.get("/api/v1/health")
     def health():
         return {"status": "error" if det.error else "ok", "error": det.error, "packets": det.packets,
+                "dropped": det.dropped_total, "backlog": det.queue.qsize() if det.queue else 0,
                 "uptime_s": round(time.time() - t_start, 1), "alerts": len(hub.alerts),
                 "clients": len(hub.clients), "last_window": det.telemetry.get("window_start_iso"),
                 "thresholds": det.thresholds}
@@ -112,7 +113,7 @@ def create_app(det: Detector, start):
 
 def main():
     import uvicorn
-    from src.models.ensemble import MeanModel
+    from src.models.edge import EdgeModel
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--iface")
@@ -123,7 +124,7 @@ def main():
     ap.add_argument("--port", type=int, default=8000)
     a = ap.parse_args()
     prefixes = a.protect.split(",")
-    det = Detector(MeanModel.load(a.view), protected(prefixes), lambda e: None)
+    det = Detector(EdgeModel.load("mean", a.view), protected(prefixes), lambda e: None)
     app = create_app(det, lambda: run(det, a.iface, a.pcap, prefixes))
     uvicorn.run(app, host=a.host, port=a.port, workers=1)
 

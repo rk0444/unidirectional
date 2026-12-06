@@ -6,7 +6,8 @@
 The capture side is libpcap (pcapy-ng, Linux; header-only snaplen, BPF filter on the protected prefixes) or,
 for tests and offline demos, a PCAP file read through the same queue. Parsing, resegmentation and
 windowing are the code that built the training windows (src/datasets/build_windows.py), so live features
-match training. The decision model is the mean of XGBoost and FRE (src/models/ensemble.py).
+match training. The decision model is the mean of XGBoost and FRE, run from its exported arrays
+(src/models/edge.py; same probabilities as src/models/ensemble.py, without scikit-learn or pandas).
 
 An event (§7.3 payload) is emitted for every destination window in WARNING or INCIDENT, and once when a
 destination returns to LEGITIMATE. A window is flagged degraded when more than 1% of the packets that
@@ -27,7 +28,6 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 
 import numpy as np
-import pandas as pd
 import psutil
 
 from src.capture.parser import parse
@@ -94,7 +94,8 @@ class Detector:
         self.seen = self.dropped = 0                 # packets in the open window / drops reported in it
         self.cost_s = 0.0
         self.telemetry = {}
-        self.packets, self.error = 0, None           # totals for /api/v1/health
+        self.packets, self.dropped_total, self.error = 0, 0, None     # totals for /api/v1/health
+        self.queue = None                            # set by run(): its backlog is in /api/v1/health
         self.proc = psutil.Process()
         self.proc.cpu_percent()
 
@@ -104,10 +105,13 @@ class Detector:
         t = time.perf_counter()
         p = parse(ts, buf, linktype)
         if p is not None:
-            self.close_until(p[0])
+            t_close = time.perf_counter()
+            self.close_until(p[0])                   # window work (inference) is not packet cost
+            t += time.perf_counter() - t_close
         self.seen += 1
         self.packets += 1
         self.dropped += dropped
+        self.dropped_total += dropped
         if p is not None:
             for q in resegment(p):
                 self.agg.push(q)                     # never closes a window: close_until already did
@@ -125,7 +129,7 @@ class Detector:
         t = time.perf_counter()
         wins = {}
         if rows:
-            X = pd.DataFrame([v for _, _, v in rows], columns=FEATURES)
+            X = np.array([v for _, _, v in rows], np.float64)     # FEATURES order; no pandas at the edge
             P, s_fuzzy, ed = self.model.predict(X)
             wins = {d: (i, P[i]) for i, (_, d, _) in enumerate(rows)}
             out = self.bank.step(t0, {d: (1 - P[i, 0], s_fuzzy[i]) for i, (_, d, _) in enumerate(rows)})
@@ -179,7 +183,13 @@ def capture_live(iface, prefixes, q, stop, drops):
     cap = pcapy.open_live(iface, SNAPLEN, 1, 100)
     cap.setfilter(bpf(prefixes))
     lt = cap.datalink()
+    kernel, t_stats = 0, time.monotonic()
     while not stop.is_set():
+        if time.monotonic() - t_stats >= 0.5:       # packets the kernel dropped before libpcap read them
+            t_stats = time.monotonic()
+            k = cap.stats()[1]
+            drops[0] += k - kernel
+            kernel = k
         try:
             hdr, buf = cap.next()
         except pcapy.PcapError:                      # some pcapy-ng versions raise on the read timeout
@@ -191,7 +201,6 @@ def capture_live(iface, prefixes, q, stop, drops):
             q.put_nowait((sec + usec / 1e6, buf, lt))
         except queue.Full:
             drops[0] += 1                            # only this thread writes it
-    # shortcut: drops inside libpcap/the kernel (cap.stats()) are not counted; add them if the edge benchmark shows any.
     q.put(STOP)
 
 
@@ -222,6 +231,7 @@ def process(det, q, drops, live):
 def run(det, iface=None, pcap=None, prefixes=()):
     """Run capture and processing threads until the file ends (or forever, live)."""
     q, stop, drops = queue.Queue(QUEUE_MAX), threading.Event(), [0]
+    det.queue = q
     def capture():
         try:
             capture_file(pcap, q, stop) if pcap else capture_live(iface, prefixes, q, stop, drops)
@@ -256,9 +266,9 @@ def main():
     ap.add_argument("--view", default="roqedge", choices=("roq", "roqedge"),
                     help="model view: roqedge for a TAP/SPAN in front of the hosts (default), roq on the host")
     a = ap.parse_args()
-    from src.models.ensemble import MeanModel
+    from src.models.edge import EdgeModel
     prefixes = a.protect.split(",")
-    det = Detector(MeanModel.load(a.view), protected(prefixes), lambda e: print(json.dumps(e), flush=True))
+    det = Detector(EdgeModel.load("mean", a.view), protected(prefixes), lambda e: print(json.dumps(e), flush=True))
     run(det, a.iface, a.pcap, prefixes)
 
 

@@ -15,7 +15,7 @@ class Stub:
     """Windows with more than 20 packets are SLOW_HTTP at 0.95, others benign."""
 
     def predict(self, X):
-        busy = X["pkt_count"].to_numpy() > 20
+        busy = X[:, FEATURES.index("pkt_count")] > 20
         P = np.zeros((len(X), len(CLASSES)))
         P[:, 0] = np.where(busy, 0.05, 0.95)
         P[:, SLOW] = 1 - P[:, 0]

@@ -50,8 +50,8 @@ RoQ-testbed benign windows reach s_fuzzy ≥ 0.6 in 99–100% of seconds. So the
 ## Not done here
 
 - **Live capture** has run only on a Docker interface (the 4.5 demo, below), not yet on a physical TAP or SPAN port.
-- **Drops inside libpcap** (`cap.stats()`) are not counted, only queue drops. There is a `shortcut:` comment in the code.
-- **FRE's fuzzy step runs twice per batch** (once inside FRE, once for the payload). Remove it if Phase 5 shows inference cost matters.
+- ~~Drops inside libpcap are not counted~~: counted since task 5.2 (`reports/edge_benchmark.md`).
+- ~~FRE's fuzzy step runs twice per batch~~: the edge runtime (task 5.2) computes it once.
 
 ## Task 4.5: dashboard server and end-to-end demo
 
@@ -79,7 +79,7 @@ RoQ-testbed benign windows reach s_fuzzy ≥ 0.6 in 99–100% of seconds. So the
 | INCIDENT runs | 2: 26 windows PORTSCAN (stealth scan); 31 windows, 28 PORTSCAN and 3 VOLUMETRIC_DOS (connect scan) |
 | UDP scan | No incident, as expected: only 2% of UDP-scan windows are labelled PORTSCAN (the scanner sends a minority of the packets, majority rule; `reports/scan-testbed.md`) |
 | Window inference (mean of XGBoost and FRE) | median 15.6 ms, max 88.8 ms |
-| Parse + features per packet | median 56 µs |
+| Parse + features per packet | median 56 µs (task 5.2 found this included window inference; corrected: 18.8 µs mean) |
 | RSS | 219 MB |
 | CPU | median 4% of a core at about 550 packets/s |
 
@@ -88,7 +88,7 @@ RoQ-testbed benign windows reach s_fuzzy ≥ 0.6 in 99–100% of seconds. So the
 - **Thread-pool overhead.** FRE's forest predicted with `n_jobs=-1`, which starts a thread pool for every few-row batch. Both models now run with `n_jobs=1`: inference fell from a median of 50 ms to 15.6 ms, and per-packet cost from 111 to 56 µs.
 - **Silent thread failures.** A failed capture or processing thread now sets `/api/v1/health` to `error` with the reason. Before, the server kept answering with empty telemetry.
 
-**For Phase 5 (edge benchmark):**
+**For Phase 5 (edge benchmark):** all three were resolved in task 5.2 (`reports/edge_benchmark.md`): 111 MB RSS, 18.8 µs per packet, 25,000 packets/s sustained.
 - **Memory.** RSS is 219 MB, above the ≤ 200 MB target (stretch ≤ 128 MB). Both models, pandas and FastAPI are loaded. This is measured on Docker Desktop, not yet with the 512 MB cap.
 - **Packet cost.** 56 µs is just above the ≤ 50 µs mean target.
 - **Throughput.** The ≥ 10,000 packets/s target is still unmeasured; the demo ran at only about 550 packets/s.
