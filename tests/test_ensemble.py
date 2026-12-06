@@ -3,7 +3,7 @@ import numpy as np
 from src.models.ensemble import MeanModel
 
 
-def test_mean_of_class_probabilities_keeps_column_order():
+def test_mean_averages_class_probabilities_column_by_column():
     a = lambda df: np.array([[0.9, 0.1, 0, 0, 0, 0], [0.2, 0.8, 0, 0, 0, 0]])
     b = lambda df: np.array([[0.5, 0, 0.5, 0, 0, 0], [0.0, 1.0, 0, 0, 0, 0]])
     P = MeanModel([a, b]).predict_proba(None)

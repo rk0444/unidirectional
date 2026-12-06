@@ -1,6 +1,7 @@
 """Task 4.3: tune the decision-buffer thresholds on validation, then report incident metrics on test.
 
-Per RoQ view and model (RF, XGBoost, FRE; the task 3.5 models in models/), window probabilities for every
+Per RoQ view and model (RF, XGBoost, FRE: the task 3.5 models in models/; and XGB+FRE, the decision model
+of src/models/ensemble.py), window probabilities for every
 validation, test and hold-out window (MIXED and EXCLUDE included) are replayed through the buffer
 (src/engine/incidents.py). On validation the grid GRID is swept; the operating point is the one with clean
 incident FPR <= TARGET_FPR and the lowest median delay (misses count as infinite), then the highest detection

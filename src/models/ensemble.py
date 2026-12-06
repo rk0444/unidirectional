@@ -21,7 +21,9 @@ class MeanModel:
     def load(cls, view):
         xgb = joblib.load(f"models/xgb_{view}.joblib")
         fre = joblib.load(f"models/fre_{view}.joblib")
-        assert list(fre.classes_) == list(range(len(CLASSES))), "FRE columns must follow CLASSES"
+        for name, c in (("XGBoost", xgb["model"].classes_), ("FRE", fre.classes_)):
+            if list(c) != list(range(len(CLASSES))):           # the mean is only valid with aligned columns
+                raise ValueError(f"{name} columns {list(c)} do not follow CLASSES")
         return cls([lambda df: xgb["model"].predict_proba(df[xgb["features"]]), fre.predict_proba])
 
     def predict_proba(self, df):
