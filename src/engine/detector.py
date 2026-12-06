@@ -22,6 +22,7 @@ import json
 import queue
 import threading
 import time
+import traceback
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 
@@ -89,6 +90,8 @@ class Detector:
         self.n_events = 0
         self.seen = self.dropped = 0                 # packets in the open window / drops reported in it
         self.cost_s = 0.0
+        self.telemetry = {}
+        self.packets, self.error = 0, None           # totals for /api/v1/health
         self.proc = psutil.Process()
         self.proc.cpu_percent()
 
@@ -100,6 +103,7 @@ class Detector:
         if p is not None:
             self.close_until(p[0])
         self.seen += 1
+        self.packets += 1
         self.dropped += dropped
         if p is not None:
             for q in resegment(p):
@@ -132,6 +136,7 @@ class Detector:
                      "window_inference_ms": round(infer_ms, 2), "drop_rate": round(drop_rate, 5)}
         self.seen = self.dropped = 0
         self.cost_s = 0.0
+        self.telemetry = {"window_start_iso": iso(t0), **telemetry}     # read by the dashboard server
         for dst, (state, s) in out.items():
             if state == LEGIT and self.prev.get(dst, LEGIT) == LEGIT:
                 continue
@@ -214,9 +219,22 @@ def process(det, q, drops, live):
 def run(det, iface=None, pcap=None, prefixes=()):
     """Run capture and processing threads until the file ends (or forever, live)."""
     q, stop, drops = queue.Queue(QUEUE_MAX), threading.Event(), [0]
-    src = (threading.Thread(target=capture_file, args=(pcap, q, stop), daemon=True) if pcap else
-           threading.Thread(target=capture_live, args=(iface, prefixes, q, stop, drops), daemon=True))
-    worker = threading.Thread(target=process, args=(det, q, drops, pcap is None), daemon=True)
+    def capture():
+        try:
+            capture_file(pcap, q, stop) if pcap else capture_live(iface, prefixes, q, stop, drops)
+        except Exception as e:                       # e.g. no capture capability: report it, end processing
+            det.error = f"capture failed: {e!r}"
+            traceback.print_exc()
+            q.put(STOP)
+    src = threading.Thread(target=capture, daemon=True)
+    def work():
+        try:
+            process(det, q, drops, pcap is None)
+        except Exception as e:                       # e.g. a model error: report it instead of dying silently
+            det.error = f"processing failed: {e!r}"
+            traceback.print_exc()
+            stop.set()
+    worker = threading.Thread(target=work, daemon=True)
     src.start()
     worker.start()
     try:

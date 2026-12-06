@@ -1,4 +1,4 @@
-# Task 4.4: live pipeline
+# Tasks 4.4–4.5: live pipeline and dashboard server
 
 **Code:** `src/engine/detector.py`. **Tests:** `tests/test_detector.py`.
 
@@ -49,6 +49,46 @@ RoQ-testbed benign windows reach s_fuzzy ≥ 0.6 in 99–100% of seconds. So the
 
 ## Not done here
 
-- **Live capture on a real interface** is not run yet. It is covered by the 4.5 end-to-end demo (`tcpreplay` into the Docker network).
+- **Live capture** has run only on a Docker interface (the 4.5 demo, below), not yet on a physical TAP or SPAN port.
 - **Drops inside libpcap** (`cap.stats()`) are not counted, only queue drops. There is a `shortcut:` comment in the code.
 - **FRE's fuzzy step runs twice per batch** (once inside FRE, once for the payload). Remove it if Phase 5 shows inference cost matters.
+
+## Task 4.5: dashboard server and end-to-end demo
+
+**Code.**
+- `src/dashboard/server.py` (FastAPI, one Uvicorn worker, detector in the same process).
+- Tests: `tests/test_server.py` runs a real server, a WebSocket client and the REST calls.
+- Demo: `testbed/docker-compose.demo.yml`, `testbed/demo/`, and the steps in `testbed/README.md`.
+
+**Endpoints.**
+- `/ws/events` sends `{"type": "alert" | "telemetry", "data": …}` (Design Spec §7.3).
+- `/api/v1/alerts?since=` returns alerts from a ring buffer of the last 1,000.
+- `/api/v1/telemetry`.
+- `/api/v1/health`: reports `error` if the capture or processing thread failed, plus the packets seen.
+- `/` will serve the dashboard (task 5.1).
+
+**Demo setup.** A 180 s slice of the port-scan edge capture was replayed with `tcpreplay` into an `internal: true` Docker network:
+- the slice holds a 30 s baseline, then a stealth, a connect and a UDP scan;
+- the detector (`ids-edge` runtime image, `python-capture` with only NET_RAW and NET_ADMIN) captured it from `eth0`;
+- a WebSocket client container logged every message.
+
+| | Result |
+| :--- | :--- |
+| Packets replayed / dropped | 100,810 / 0 (0 degraded windows) |
+| Alert delay after window close (target ≤ 1 s) | p50 0.07 s, p95 0.26 s, max 0.26 s |
+| INCIDENT runs | 2: 26 windows PORTSCAN (stealth scan); 31 windows, 28 PORTSCAN and 3 VOLUMETRIC_DOS (connect scan) |
+| UDP scan | No incident, as expected: only 2% of UDP-scan windows are labelled PORTSCAN (the scanner sends a minority of the packets, majority rule; `reports/scan-testbed.md`) |
+| Window inference (mean of XGBoost and FRE) | median 15.6 ms, max 88.8 ms |
+| Parse + features per packet | median 56 µs |
+| RSS | 219 MB |
+| CPU | median 4% of a core at about 550 packets/s |
+
+**Problems found and fixed while building the demo:**
+- **Frames dropped by Docker.** Docker drops frames on an internal network whose source address is outside the network's subnet. The demo network now uses the capture's subnet, 10.10.0.0/24. The first run delivered 16 of about 28,000 frames.
+- **Thread-pool overhead.** FRE's forest predicted with `n_jobs=-1`, which starts a thread pool for every few-row batch. Both models now run with `n_jobs=1`: inference fell from a median of 50 ms to 15.6 ms, and per-packet cost from 111 to 56 µs.
+- **Silent thread failures.** A failed capture or processing thread now sets `/api/v1/health` to `error` with the reason. Before, the server kept answering with empty telemetry.
+
+**For Phase 5 (edge benchmark):**
+- **Memory.** RSS is 219 MB, above the ≤ 200 MB target (stretch ≤ 128 MB). Both models, pandas and FastAPI are loaded. This is measured on Docker Desktop, not yet with the 512 MB cap.
+- **Packet cost.** 56 µs is just above the ≤ 50 µs mean target.
+- **Throughput.** The ≥ 10,000 packets/s target is still unmeasured; the demo ran at only about 550 packets/s.

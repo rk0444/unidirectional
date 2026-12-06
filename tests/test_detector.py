@@ -104,3 +104,23 @@ def test_protected_prefixes_and_bpf():
     assert p("10.10.0.99") and p("192.168.10.50") and not p("192.168.10.51")
     assert bpf(["10.10.0.0/24"]) == "ip and (dst net 10.10.0.0/24)"
     assert "pkt_count" in FEATURES
+
+
+def test_capture_failure_is_reported_not_silent(tmp_path):
+    det = Detector(Stub(), protected(["10.10.0.0/24"]), lambda e: None)
+    run(det, pcap=str(tmp_path / "missing.pcap"))      # returns instead of hanging
+    assert det.error.startswith("capture failed") and det.packets == 0
+
+
+def test_processing_failure_is_reported_not_silent(tmp_path):
+    class Broken:
+        def predict(self, X):
+            raise ValueError("bad model")
+    path = tmp_path / "t.pcap"
+    with open(path, "wb") as f:
+        w = dpkt.pcap.Writer(f)
+        for ts, buf in traffic():
+            w.writepkt(buf, ts)
+    det = Detector(Broken(), protected(["10.10.0.0/24"]), lambda e: None)
+    run(det, pcap=str(path))
+    assert det.error.startswith("processing failed") and "bad model" in det.error

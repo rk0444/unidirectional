@@ -384,6 +384,8 @@ Example: a slow-HTTP window, taken from the reference-implementation test.
 ```
 `decision_buffer_scores` are listed oldest → newest. The aggregated score uses the weights in §5.5: 0.30·0.98 + 0.25·0.97 + 0.20·0.95 + 0.15·0.91 + 0.10·0.12 = 0.875 ≈ 0.88 > θ_I, and 4 of 5 windows have P > 0.5, so the state is INCIDENT. Because S(t) < 0.90, the severity is HIGH. `top_sources` replaces a single "flow identifier", because a window aggregates many flows.
 
+**Transport (task 4.5, `src/dashboard/server.py`):** `/ws/events` sends each payload as `{"type": "alert", "data": <payload>}`. It also sends `{"type": "telemetry", "data": <edge_telemetry of the last closed window, plus window_start_iso>}` once per second. `GET /api/v1/alerts?since=<ISO time>` returns the bare payloads from a ring buffer of the last 1,000.
+
 **Emission rules (task 4.4, `src/engine/detector.py`):**
 - An event is sent for every destination window in WARNING or INCIDENT.
 - One more event is sent when a destination returns to LEGITIMATE, with severity `INFO`, so the dashboard can clear it.

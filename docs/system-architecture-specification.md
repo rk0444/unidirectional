@@ -108,7 +108,7 @@ The system is organised into four tiers:
 ### Module 3: Inference Engine
 - **Technology**: `scikit-learn` (DT, RF), `xgboost`, a custom FRE class (NumPy and scikit-learn k-means), and `joblib` for model files.
 - **Model artefact**: each saved model bundles the selected feature names, the scaler, the class list and (for FRE) the membership corner points and prototypes. Loading a model therefore guarantees the same feature order as in training.
-- **Batching**: one `predict_proba` call per window boundary, covering all active destinations.
+- **Batching**: one batched call per window boundary, covering all active destinations. The deployed decision model is the mean of XGBoost and FRE (`src/models/ensemble.py`, Design Spec §4). It runs single-threaded (`n_jobs=1`): live batches are only a few rows, and a thread pool made FRE's forest about 4× slower per batch (102 → 26 ms).
 
 ### Module 4: Decision Buffer & State Machine
 - **Technology**: `collections.deque(maxlen=5)` per destination (`src/engine/decision_buffer.py`). Buffers for destinations idle for more than 60 s are discarded.
@@ -120,7 +120,7 @@ The system is organised into four tiers:
 - **Endpoints**:
   - `GET /api/v1/alerts?since=` — recent alerts (kept in a ring buffer of the last 1,000)
   - `GET /api/v1/telemetry` — current CPU, RSS, packet cost, inference latency and drop rate
-  - `GET /api/v1/health`
+  - `GET /api/v1/health` — status (`error` with the reason if the capture or processing thread failed), packets seen, uptime, alert count, connected clients and the last window
   - `WS /ws/events` — alert and telemetry stream
 - **Frontend**: static HTML + ES6 JavaScript + Chart.js. Tailwind CSS is pre-built with the Tailwind standalone CLI and served locally, so the dashboard needs no internet access.
 

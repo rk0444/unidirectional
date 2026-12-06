@@ -71,3 +71,17 @@ $C down -t 2
 - then 10 rounds of the 7 scan styles in shuffled order (30 s episodes, 20 s gaps);
 - then a 300 s tail.
 It logs each episode to `data/raw/scan/scan_episodes.csv`. Override the defaults with `-e ROUNDS=… -e EPISODE=… -e GAP=… -e BASELINE=… -e TAIL=…`. Every packet from the scanner is labelled `PORTSCAN` (`src/labels/scan_labels.py`).
+
+## End-to-end demo (task 4.5)
+The full alert path: `tcpreplay` → capture → detector → `/ws/events`. It runs inside one more `internal: true` network (`docker-compose.demo.yml`). The demo uses three containers:
+- **replay** (testbed image): replays a 180 s slice of the port-scan run: a 30 s baseline, then stealth, connect and UDP scans. The destination MAC is rewritten to broadcast, so the bridge floods every frame to the sensor.
+- **detector** (`ids-edge` runtime image): `python-capture -m src.dashboard.server --iface eth0`. It has only NET_RAW and NET_ADMIN, and the models are mounted read-only.
+- **client:** logs every WebSocket message with its receive time to `data/raw/demo/demo-events.jsonl`.
+
+```
+python testbed/demo/slice_pcap.py data/raw/scan/scanedge_<run>.pcap data/raw/demo/demo.pcap 1796468213 180
+docker build -f docker/Dockerfile.runtime -t ids-edge .        # from the repo root
+docker compose -f docker-compose.demo.yml up --abort-on-container-exit --exit-code-from client
+docker compose -f docker-compose.demo.yml down -t 2
+python testbed/demo/report.py data/raw/demo/demo-events.jsonl
+```

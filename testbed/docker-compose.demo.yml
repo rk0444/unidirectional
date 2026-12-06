@@ -1,0 +1,30 @@
+# Task 4.5 end-to-end demo: tcpreplay a slice of the port-scan capture into an internal network; the
+# detector + dashboard server (runtime image) capture it like a TAP; a WebSocket client logs the alerts.
+# Run from testbed/ (see README, "End-to-end demo"). Nothing leaves the internal network.
+networks:
+  # The capture's own subnet: Docker drops frames whose source address is outside the network's subnet.
+  # Containers get .2-.4; the replayed hosts (.10-.12, .31, .254) are never assigned.
+  demo:
+    internal: true
+    ipam: {config: [{subnet: 10.10.0.0/24}]}
+services:
+  detector:
+    image: ids-edge
+    command: ["python-capture", "-m", "src.dashboard.server", "--iface", "eth0",
+              "--protect", "10.10.0.10/32", "--host", "0.0.0.0"]
+    cap_drop: [ALL]
+    cap_add: [NET_RAW, NET_ADMIN]
+    volumes: ["../models:/app/models:ro"]
+    networks: [demo]
+  client:
+    image: ids-edge
+    command: ["python", "/demo/ws_client.py", "ws://detector:8000/ws/events", "/out/demo-events.jsonl", "${DEMO_S:-240}"]
+    volumes: ["./demo:/demo:ro", "../data/raw/demo:/out"]
+    networks: [demo]
+  replay:
+    image: roq-testbed
+    cap_add: [NET_RAW, NET_ADMIN]
+    # broadcast destination MAC: the bridge floods every frame to the detector's port
+    command: ["sh", "-c", "tcprewrite --enet-dmac=ff:ff:ff:ff:ff:ff -i /pcap/demo.pcap -o /tmp/b.pcap && sleep ${DEMO_WAIT:-40} && tcpreplay -i eth0 /tmp/b.pcap"]
+    volumes: ["../data/raw/demo:/pcap:ro"]
+    networks: [demo]

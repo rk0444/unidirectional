@@ -24,6 +24,8 @@ class MeanModel:
         for name, c in (("XGBoost", xgb["model"].classes_), ("FRE", fre.classes_)):
             if list(c) != list(range(len(CLASSES))):           # the mean is only valid with aligned columns
                 raise ValueError(f"{name} columns {list(c)} do not follow CLASSES")
+        fre.rf.n_jobs = 1                    # live batches are a few rows: a thread pool costs ~4x (edge: 1 core)
+        xgb["model"].set_params(n_jobs=1)
         m = cls([lambda df: xgb["model"].predict_proba(df[xgb["features"]]), fre.predict_proba])
         m.fre = fre
         return m
