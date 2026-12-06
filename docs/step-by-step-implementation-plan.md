@@ -126,7 +126,7 @@ ids-unidirectional/
   - hysteresis clear-down after 3 calm windows;
   - a fuzzy-only warning;
   - warm-up renormalisation.
-- **4.3** Tune thresholds on the **validation** split. Sweep θ_W, θ_I and the k-of-M persistence, and plot incident FPR against median detection delay. Choose the operating point that meets FPR ≤ 0.085% with the lowest delay, then report its test-split results: incident FPR, false incidents per host-hour, episode detection rate, delay p50/p95.
+- **4.3** Tune thresholds on the **validation** split. Sweep θ_W, θ_I and the k-of-M persistence, and plot incident FPR against median detection delay. Choose the operating point that meets FPR ≤ 0.085% with the lowest delay, then report its test-split results: incident FPR, false incidents per host-hour, episode detection rate, delay p50/p95. (Done: the §5.5 defaults were kept because they already meet every validation target; the reason is in Design Spec §6.1.)
 - **4.4** Build the live pipeline:
   - a `pcapy-ng` capture thread with a BPF filter;
   - a bounded queue (65,536) with a drop counter;

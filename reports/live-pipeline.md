@@ -9,7 +9,7 @@ capture thread ──(queue, 65,536; drops counted)──► processing thread
 ```
 
 - **Same feature code as training.** Parsing, TSO/GRO resegmentation and windowing are the functions that built the training windows (`src/datasets/build_windows.py`).
-- **Capture.** Live capture uses a header-only snaplen of 160 B and a BPF filter on the protected prefixes (`ip and (dst net …)`). It needs Linux and root: run it in the runtime image or WSL 2. pcapy-ng is not installed on Windows.
+- **Capture.** Live capture uses a header-only snaplen of 160 B and a BPF filter on the protected prefixes (`ip and (dst net …)`). It needs Linux and the NET_RAW and NET_ADMIN capabilities: in the runtime image, `python-capture` with only those two (System Architecture, Module 1). pcapy-ng is not installed on Windows.
 - **Windows close** when a later packet arrives. When live, they also close on the clock, 0.2 s after their end, so a quiet network still clears its incidents.
 - **Events** follow Design Spec §7.3, including the emission rules added there:
   - one event for each window in WARNING or INCIDENT;
