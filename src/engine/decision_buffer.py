@@ -6,10 +6,12 @@ DecisionBuffer is the Appendix B reference, with the thresholds as arguments so 
   incident clears down when the traffic stops instead of freezing;
 - a destination idle for more than IDLE_S seconds is forgotten (System Architecture, Module 4).
 """
+import math
 from collections import deque
 
 WEIGHTS = (0.30, 0.25, 0.20, 0.15, 0.10)    # newest first, sum = 1
-THETA_W, THETA_I, P_HIGH, K_HIGH, FUZZY_WARN, CLEAR_WINDOWS = 0.40, 0.70, 0.50, 3, 0.60, 3
+THETA_W, THETA_I, P_HIGH, K_HIGH, CLEAR_WINDOWS = 0.40, 0.70, 0.50, 3, 3
+FUZZY_WARN = math.inf    # fuzzy-only warning off: s_fuzzy does not separate benign from attack (Design Spec §5.5)
 IDLE_S = 60
 LEGIT, WARNING, INCIDENT = "LEGITIMATE", "WARNING", "INCIDENT"
 

@@ -30,9 +30,10 @@ def test_incident_clears_after_3_calm_windows():
 
 
 def test_fuzzy_only_warning():
-    b = DecisionBuffer()
+    b = DecisionBuffer(fuzzy_warn=0.6)          # the mechanism; the deployed default is off (FUZZY_WARN)
     assert b.update(0.05, s_fuzzy=0.6)[0] == WARNING
     assert b.update(0.05, s_fuzzy=0.59)[0] == LEGIT
+    assert DecisionBuffer().update(0.05, s_fuzzy=1.0)[0] == LEGIT
 
 
 def test_warm_up_renormalises_the_weights():

@@ -24,10 +24,18 @@ class MeanModel:
         for name, c in (("XGBoost", xgb["model"].classes_), ("FRE", fre.classes_)):
             if list(c) != list(range(len(CLASSES))):           # the mean is only valid with aligned columns
                 raise ValueError(f"{name} columns {list(c)} do not follow CLASSES")
-        return cls([lambda df: xgb["model"].predict_proba(df[xgb["features"]]), fre.predict_proba])
+        m = cls([lambda df: xgb["model"].predict_proba(df[xgb["features"]]), fre.predict_proba])
+        m.fre = fre
+        return m
 
     def predict_proba(self, df):
         return np.mean([m(df) for m in self.models], axis=0)
+
+    def predict(self, df):
+        """Live path (src/engine/detector.py): (P, s_fuzzy, ED resolution used) per row, FRE run once."""
+        Pf, amb = self.fre.predict_proba(df, return_ambiguous=True)
+        P = (self.models[0](df) + Pf) / 2
+        return P, self.fre._fuzzy(df)[1], amb
 
 
 def main():

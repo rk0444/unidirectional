@@ -230,13 +230,14 @@ While fewer than 5 windows are available (warm-up), the available weights are re
 | Warning threshold θ_W | 0.40 |
 | Incident threshold θ_I | 0.70 |
 | Persistence | ≥ 3 of the last 5 windows with P > 0.50 |
-| Fuzzy-only warning | s_fuzzy ≥ 0.60 |
+| Fuzzy-only warning | **off** (s_fuzzy ≥ 0.60 as designed; see below) |
 | Incident clear-down | S(t) < θ_W for 3 consecutive windows |
 
 **State logic**
 - **INCIDENT** if S(t) > θ_I **and** the persistence condition holds.
 - An INCIDENT stays active until S(t) < θ_W for 3 consecutive windows, then returns to LEGITIMATE (hysteresis prevents flapping).
-- Otherwise **WARNING** if S(t) > θ_W **or** s_fuzzy ≥ 0.60.
+- Otherwise **WARNING** if S(t) > θ_W **or** s_fuzzy ≥ the fuzzy-warning threshold.
+- **Fuzzy-only warning turned off (task 4.4).** On validation, s_fuzzy ≥ 0.60 occurs in 12% of benign windows and only 5.5% of CIC-IDS2017 attack windows. On RoQ-testbed benign traffic it occurs in 99–100% of windows. No threshold separates the two: at 0.9 both rates fall to 0. In a live replay of the port-scan run, the rule raised 1,895 LOW warnings in about 3,950 windows. So the validation-tuned setting is "never". s_fuzzy is still computed, feeds FRE's Random Forest and its ambiguity test, and is shown in every alert as an explanation. The LOW severity row is therefore unused.
 - Otherwise **LEGITIMATE**.
 
 **Consequences, verified with the reference implementation in Appendix B**
@@ -364,6 +365,7 @@ Example: a slow-HTTP window, taken from the reference-implementation test.
   "ed_resolution_used": false,
   "system_state": "INCIDENT",
   "severity": "HIGH",
+  "degraded_window": false,
   "evidence": {
     "distinct_src_ports": 140,
     "distinct_dst_ports": 1,
@@ -381,6 +383,16 @@ Example: a slow-HTTP window, taken from the reference-implementation test.
 }
 ```
 `decision_buffer_scores` are listed oldest → newest. The aggregated score uses the weights in §5.5: 0.30·0.98 + 0.25·0.97 + 0.20·0.95 + 0.15·0.91 + 0.10·0.12 = 0.875 ≈ 0.88 > θ_I, and 4 of 5 windows have P > 0.5, so the state is INCIDENT. Because S(t) < 0.90, the severity is HIGH. `top_sources` replaces a single "flow identifier", because a window aggregates many flows.
+
+**Emission rules (task 4.4, `src/engine/detector.py`):**
+- An event is sent for every destination window in WARNING or INCIDENT.
+- One more event is sent when a destination returns to LEGITIMATE, with severity `INFO`, so the dashboard can clear it.
+- `threat_class` is the most probable non-benign class, even when the state is WARNING.
+- `degraded_window` is true when more than 1% of the packets that reached the sensor during that window were dropped at the capture queue (65,536 packets). Packets dropped inside libpcap are not counted yet.
+- `edge_telemetry` describes the window just closed:
+  - CPU is measured since the previous window;
+  - `pkt_cost_us_mean` is the parse + feature cost per packet;
+  - `window_inference_ms` covers the model and the buffer.
 
 ---
 
@@ -406,6 +418,8 @@ class WindowAggregator:
 ```
 
 ## Appendix B. Reference Decision Buffer (Python, tested)
+
+The design-time reference. The deployed default for `FUZZY_WARN` is off (`src/engine/decision_buffer.py`, §5.5).
 
 ```python
 WEIGHTS = (0.30, 0.25, 0.20, 0.15, 0.10)    # newest first

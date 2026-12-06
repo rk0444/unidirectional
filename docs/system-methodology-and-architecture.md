@@ -62,8 +62,8 @@ Single-window classifications produce isolated false positives, for example from
 $$S(t) = \sum_{k=0}^{4} w_k P(t-k), \quad w = (0.30, 0.25, 0.20, 0.15, 0.10).$$
 
 **Alert states** (defaults, tuned on the validation split)
-- **Legitimate**: S(t) ≤ 0.40 and the fuzzy suspicion score is below 0.60.
-- **Warning**: S(t) > 0.40, or fuzzy suspicion ≥ 0.60 on its own. A warning means "watch this host".
+- **Legitimate**: S(t) ≤ 0.40 (and, as designed, a fuzzy suspicion score below 0.60).
+- **Warning**: S(t) > 0.40. A warning means "watch this host". The designed fuzzy-only warning (suspicion ≥ 0.60 on its own) was turned off in task 4.4: the score does not separate benign from attack windows (Design Spec §5.5).
 - **Incident**: S(t) > 0.70 **and** at least 3 of the last 5 windows have P > 0.5. The incident clears only after S(t) < 0.40 for 3 consecutive windows.
 
 **Measured behaviour of the reference implementation**

@@ -1,0 +1,54 @@
+# Task 4.4: live pipeline
+
+**Code:** `src/engine/detector.py`. **Tests:** `tests/test_detector.py`.
+
+```
+capture thread ──(queue, 65,536; drops counted)──► processing thread
+  libpcap (pcapy-ng, Linux)       parse → resegment → WindowAggregator → per closed second:
+  or a PCAP file (tests, demos)   batched inference (mean of XGBoost and FRE) → BufferBank → §7.3 events
+```
+
+- **Same feature code as training.** Parsing, TSO/GRO resegmentation and windowing are the functions that built the training windows (`src/datasets/build_windows.py`).
+- **Capture.** Live capture uses a header-only snaplen of 160 B and a BPF filter on the protected prefixes (`ip and (dst net …)`). It needs Linux and root: run it in the runtime image or WSL 2. pcapy-ng is not installed on Windows.
+- **Windows close** when a later packet arrives. When live, they also close on the clock, 0.2 s after their end, so a quiet network still clears its incidents.
+- **Events** follow Design Spec §7.3, including the emission rules added there:
+  - one event for each window in WARNING or INCIDENT;
+  - one closing LEGITIMATE event;
+  - `degraded_window` when more than 1% of packets were dropped.
+
+  Dropped packets are charged to the window that is open when the drop is seen, because they are newer than the windows already closed.
+
+## Offline replay of the port-scan run (edge view, `scanedge_20261205T105518.pcap`)
+
+The whole capture was replayed through the threads with the real decision model (`src/engine/detector.py --pcap`). It covers every split, so this checks the pipeline, not a held-out result.
+
+**Parity.**
+- All 3,948 windows of the training parquet match the live windows exactly (max difference < 1e-6), except the first 10 seconds after the run start.
+- Those 10 differ only because the offline build skips the setup traffic before the run, which the live run keeps in its 10 s memory.
+- The live run has 3 more windows, all from that setup period.
+
+**Detection.**
+- 40 of 41 scan episodes raised an INCIDENT, with a median delay of 3 s.
+- 151 of 2,019 benign windows were in INCIDENT. That is roughly the clear-down linger of 41 incidents (about 4 s each); I did not separate the two here.
+
+**Events.** 1,365 in total: 1,220 INCIDENT (303 CRITICAL, 917 HIGH), 99 WARNING and 46 closing LEGITIMATE events.
+
+**Speed.** 2,228,208 packets in 363 s, about **6,100 packets/s**, with 0 queue drops. This is a file replay on the Windows development machine, with the reader thread sharing the Python GIL. The spec target is ≥ 10,000 packets/s on one core. This will be measured properly in Phase 5 (capped container, `tcpreplay`), and it is a risk to track there.
+
+## Change made in this task: fuzzy-only warning turned off
+
+The first replay raised **1,895 LOW warnings** (from s_fuzzy alone) in about 3,950 windows. On validation:
+
+| s_fuzzy ≥ | Benign windows | Attack windows (all) | CIC-IDS2017 attack windows |
+| :--- | ---: | ---: | ---: |
+| 0.6 | 12% | 22–32% | 5.5% |
+| 0.7 | 4.6% | 5–15% | |
+| 0.9 | 0% | 0% | |
+
+RoQ-testbed benign windows reach s_fuzzy ≥ 0.6 in 99–100% of seconds. So the score does not single out attacks, and the validation-tuned setting for the fuzzy-only warning is "never" (`FUZZY_WARN = inf`; Design Spec §5.5 explains why). s_fuzzy is still computed, used inside FRE and shown in every alert. The 4.3 incident results do not change, because that replay already used s_fuzzy = 0.
+
+## Not done here
+
+- **Live capture on a real interface** is not run yet. It is covered by the 4.5 end-to-end demo (`tcpreplay` into the Docker network).
+- **Drops inside libpcap** (`cap.stats()`) are not counted, only queue drops. There is a `shortcut:` comment in the code.
+- **FRE's fuzzy step runs twice per batch** (once inside FRE, once for the payload). Remove it if Phase 5 shows inference cost matters.
