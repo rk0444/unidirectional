@@ -81,9 +81,11 @@ function renderTiles(t) {
 
 function renderFeed() {
   $("feed-empty").hidden = feed.length > 0;
-  $("feed").replaceChildren(...feed.map((a) => {
+  const focused = document.activeElement?.dataset?.key;     // rows are rebuilt: keep keyboard focus
+  $("feed").replaceChildren(...feed.slice().reverse().map((a) => {
     const tr = el("tr", "cursor-pointer hover:bg-white/5" + (a.dst_ip === selected ? " row-sel" : ""));
     tr.tabIndex = 0;
+    tr.dataset.key = key(a);
     tr.title = `${a.event_id} · state ${a.system_state} · S ${a.aggregated_score} · P(${a.threat_class}) ${a.class_probability}`;
     tr.onclick = tr.onkeydown = (e) => { if (e.type === "click" || e.key === "Enter") select(a.dst_ip); };
     const sev = el("td", "td"); sev.append(badge(a.severity, SEV[a.severity]));
@@ -93,6 +95,7 @@ function renderFeed() {
       el("td", "td text-right tabular-nums", a.p_attack.toFixed(2)), el("td", "td text-xs tabular-nums", src.join(", ") || "–"));
     return tr;
   }));
+  if (focused) $("feed").querySelector(`tr[data-key="${CSS.escape(focused)}"]`)?.focus();
 }
 
 function set(c, labels, ...series) {
@@ -125,29 +128,46 @@ function renderHost() {
   }));
 }
 
-function select(dst) { selected = dst; renderFeed(); renderHost(); }
+function select(dst) { selected = dst; render(); }
 
-function add(a, render = true) {
-  if (seen.has(a.event_id)) return;
-  seen.add(a.event_id);
+let pending = false;          // at most one redraw per frame, however many alerts arrive
+function render() {
+  if (pending) return;
+  pending = true;
+  requestAnimationFrame(() => { pending = false; renderFeed(); renderHost(); });
+}
+
+// Event ids restart with the server, so the key adds the window time.
+const key = (a) => `${a.event_id}|${a.timestamp_iso}`;
+const byTime = (a, b) => (a.timestamp_iso < b.timestamp_iso ? -1 : a.timestamp_iso > b.timestamp_iso ? 1 : 0);
+
+function insert(arr, a, max) {   // arrays stay oldest -> newest; backfill can land after newer live alerts
+  arr.push(a);
+  if (arr.length > 1 && arr[arr.length - 2].timestamp_iso > a.timestamp_iso) arr.sort(byTime);
+  return arr.length > max ? arr.shift() : null;
+}
+
+function add(a) {
+  if (seen.has(key(a))) return;
+  seen.add(key(a));
   if (a.timestamp_iso > last) last = a.timestamp_iso;
-  feed.unshift(a);
-  if (feed.length > MAX_FEED) seen.delete(feed.pop().event_id);
+  const old = insert(feed, a, MAX_FEED);
+  if (old) seen.delete(key(old));
   const h = byHost.get(a.dst_ip) || [];
-  h.push(a);
-  if (h.length > MAX_HOST) h.shift();
+  insert(h, a, MAX_HOST);
   byHost.set(a.dst_ip, h);
   if (!selected && a.system_state !== "LEGITIMATE") selected = a.dst_ip;   // follow the first incident host
-  if (render) { renderFeed(); if (a.dst_ip === selected) renderHost(); }
+  render();
 }
 
 // ---- data -------------------------------------------------------------------------------------
 async function getJSON(path) { const r = await fetch(path); if (!r.ok) throw new Error(`${path}: ${r.status}`); return r.json(); }
 
 async function backfill() {
-  const rows = await getJSON(`/api/v1/alerts?since=${encodeURIComponent(last)}`);
-  rows.forEach((a) => add(a, false));
-  renderFeed(); renderHost();
+  // since= is strict and several hosts share a window time: go back 1 s, duplicates are skipped by key
+  const since = last && new Date(Date.parse(last) - 1000).toISOString().replace(/\.\d+Z$/, "Z");
+  (await getJSON(`/api/v1/alerts?since=${encodeURIComponent(since)}`)).forEach(add);
+  render();
 }
 
 async function health() {

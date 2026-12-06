@@ -109,6 +109,6 @@ Rebuild it after changing classes in the HTML or JS.
 - **Decision buffer** of the selected host: state, fuzzy suspicion, ED use, the last 5 P(attack) values, and S(t) with the θ_W and θ_I lines.
 - **Evidence** for the selected host's alert windows: packets, distinct source ports, 5-tuple entropy with the small-PSH ratio (both 0–1), sub-bin CV, and stacked TCP flags. Only alert windows are sent, so the lines break where windows are not consecutive.
 
-The page backfills from `/api/v1/alerts`, then follows `/ws/events` and reconnects every 2 s if the socket closes. All alert text is set with `textContent`.
+The page backfills from `/api/v1/alerts`, then follows `/ws/events` and reconnects every 2 s if the socket closes. Live and backfilled alerts are merged in time order, a reconnect backfills from 1 s before the last alert (several hosts share a window time), and the page redraws at most once per frame. All alert text is set with `textContent`.
 
 **Checked** in a browser against `--pcap data/raw/demo/demo.pcap` (63 alerts), at narrow and wide widths. In file mode the replay runs flat out, so the tiles read about 100% CPU and 91 µs per packet: those are not edge measurements (task 5.2).
