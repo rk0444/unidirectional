@@ -53,7 +53,7 @@ def load(name):
         torch.set_num_threads(1)                  # one core, as the tree models
         m = MLP.load(f"models/mlp_{view}.pt")
         return (lambda X: m.predict_proba(pd.DataFrame(X, columns=FEATURES))), [f"models/mlp_{view}.pt"]
-    files =[f"models/edge_{k}_{view}.npz" for k in (("xgb", "fre") if kind == "mean" else (kind,))]
+    files = [f"models/edge_{k}_{view}.npz" for k in (("xgb", "fre") if kind == "mean" else (kind,))]
     return EdgeModel.load(kind, view).predict, files
 
 
@@ -108,6 +108,8 @@ def main():
     a = ap.parse_args()
     if a.export:
         return export(a.export, a.windows)
+    if not a.model:
+        ap.error("model is required unless --export is given")
     X = np.load(a.windows)["X"]
     t = time.perf_counter()
     predict, files = load(a.model)
