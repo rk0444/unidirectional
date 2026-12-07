@@ -177,7 +177,7 @@ Every model is benchmarked in a **separate process** inside the same capped cont
 
 Macro-F1 ranges are over 3 seeds. Live CPU was measured for the deployed model only; packet cost is the same for every model (18.7–21.5 µs offline).
 
-**Sanity measurement from the reference implementation** (development machine): a 100-tree RF with depth ≤ 12 on 16 features took about 3.9 ms per batch of 32 windows. Process peak RSS after loading scikit-learn and the model was about 161 MB. This is why the RSS target is ≤ 200 MB rather than the 80–112 MB reported in prior work.
+**Sanity measurement from the reference implementation** (development machine): a 100-tree RF with depth ≤ 12 on 16 features took about 3.9 ms per batch of 32 windows. Process peak RSS after loading scikit-learn and the model was about 161 MB. This is why the RSS target is ≤ 200 MB rather than the 86–113 MB reported in prior work for tree models (Rios et al., SAC 2024, Table 6).
 
 ---
 

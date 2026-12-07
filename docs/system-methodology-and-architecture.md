@@ -147,7 +147,7 @@ Gaussian Naive Bayes and LDA are optional quick baselines. BiGRU is an optional 
   - CPU % of the single core;
   - model file size and training time.
 - **Fairness.** Every model is evaluated on the same windows, the same features and the same cap. MLP memory includes the PyTorch runtime, because that is the real deployment cost.
-- **Reference values.** Values *reported in prior work* (80–113 MB RAM and 0.40–0.80 s batch time for tree models; 240–282% CPU and 1.73–3.01 s batch time for MLP; ~1.27 ms/packet against ~27.81 ms/flow) are discussed alongside the project's measurements. They are not presented as the project's results.
+- **Reference values.** Values *reported in prior work* (86–113 MB RAM and 0.40–0.80 s per test set for tree models, 246–282% CPU and 1.73–3.01 s for an MLP, Rios et al., SAC 2024; 0.35 ms per packet for flow-feature extraction on a Raspberry Pi 3B+, Asulba et al., ICFNDS 2024; sources in Design Spec §6.2) are discussed alongside the project's measurements. They are not presented as the project's results.
 
 ---
 

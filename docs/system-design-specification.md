@@ -265,7 +265,7 @@ While fewer than 5 windows are available (warm-up), the available weights are re
 | Window macro-F1 | ≥ 0.95 | Temporal hold-out test split |
 | Recall, `SLOW_HTTP` and `ROQ` | ≥ 0.90 each | Temporal hold-out test split |
 | Cross-environment Slowloris recall | ≥ 0.85 (stretch) | Slowloris trace from an unseen environment |
-| Incident false-positive rate | ≤ 0.085% of benign windows (≈ ≤ 3 false incidents per host-hour) | Held-out benign traffic |
+| Incident false-positive rate | ≤ 0.085% of benign windows (≈ ≤ 3 false incidents per host-hour; a project choice, see the note under §6.2) | Held-out benign traffic |
 | Attack episodes detected | ≥ 95% | Test split |
 | Median detection delay | ≤ 5 s from attack start | Test split |
 | Per-packet processing (parse + feature update) | ≤ 50 µs mean, ≤ 200 µs p99 | 1 CPU core |
@@ -295,11 +295,15 @@ Accuracy is reported for completeness but is **not** a headline metric, because 
 
 | Reported value | Context in source |
 | :--- | :--- |
-| 99.77–99.96% accuracy (DT/RF/XGB) | Flow-level classification on LYCOS-IDS2017 / CIC-IDS2017 |
-| 99.80% accuracy, FPR 0.085% (FRE hybrid) | Distributed Slowloris traces |
-| ~1.27 ms/packet vs ~27.81 ms/flow processing | Packet-window vs full-flow feature extraction on IoT data |
-| 80–113 MB RAM, 0.40–0.80 s batch time (tree models) | Quad-core edge CPU |
-| 1.73–3.01 s batch time, 240–282% CPU (MLP) | Same hardware |
+| Reported value | Context in source | Source |
+| :--- | :--- | :--- |
+| 99.88–99.96% accuracy, FPR 0.06–0.13% (DT, RF) | Flow-level binary classification, LYCOS-IDS2017 (99.92–99.96%) and the original CIC-IDS2017 CSVs (99.88–99.90%) | A. Rosay, E. Cheval, F. Carlier, P. Leroux, ICISSP 2022, Table 3. DOI 10.5220/0010774000003120 |
+| 99.80% test accuracy, FPR ≈ 0.18% (FRE hybrid); DT, XGBoost, RF 99.29–99.54% | Records of 1 s windows from the four distributed Slowloris traces, merged, 75:25 split, 10 repeats | V. de Miranda Rios, P. R. M. Inácio, D. Magoni, M. M. Freire, ACM SAC 2024, Table 4. DOI 10.1145/3605098.3635919. The FPR is derived from the table's confusion matrix (0.90 FP, 494.90 TN); the paper states legitimate recall 99.82% |
+| 86–113 MB RAM, 137–159% CPU, 0.40–0.80 s to classify the test set (DT, XGBoost, RF, FRE) | Whole-process figures from GNU `time`, desktop quad-core 64-bit CPU with 8 GB RAM | Rios et al., SAC 2024, Table 6 |
+| 80–90 MB RAM, 246–282% CPU, 1.73–3.01 s (MLP) | Same setup | Rios et al., SAC 2024, Table 6 |
+| 0.35 ms per packet and 2.43 ms per flow for `tstat` flow-feature extraction, 22 MB USS; one-class SVM 6.59–27.81 ms per flow; over 3,800 packets/s without drops | Raspberry Pi 3B+, EDGE-IIoT data | B. Asulba, P. F. Souto, L. Almeida, ICFNDS 2024, Tables 7, 8 and 11. DOI 10.1145/3726122.3726166 |
+
+**Corrected in task 5.3.** An earlier version of this table listed "99.77%", "FPR 0.085%" and "~1.27 ms/packet". None of the three appears in these papers. They were replaced with the values above, checked against the PDFs. The incident-FPR target in §6.1 (≤ 0.085%) is kept as a project target: it is stricter than the 0.18% the FRE source reports, and it equals about 3 false incidents per host-hour.
 
 These values were obtained on different data, features and hardware, so they are **not directly comparable** with this project's window-level results. They are used only for discussion.
 

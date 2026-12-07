@@ -46,27 +46,28 @@ Edge view (the deployed view). Macro-F1 is on the full test split. Resource numb
 
 ## 3. Comparison with prior work (Design Spec §6.2)
 
-> **Values in this section are reported in prior work. They are not this project's results.** They come from other data, features and hardware, so they are not directly comparable.
+> **Values in this section are reported in prior work. They are not this project's results.** They come from other data, features, splits and hardware, so they are not directly comparable.
 
-**Citation status.** The spec lists these values without their sources. In this task the sources were looked up with a web search. The full texts could not be read: the ACM pages returned 403 and the HAL copy showed a bot check. So each value carries one of three statuses:
-- **Confirmed:** the number appears in the source's abstract or search snippet.
-- **Partial:** the source was found, but the exact meaning of the number could not be checked.
-- **Not found:** no source was found. The value must be sourced, or dropped, before the final report (task 5.4).
+**Sources** (each value below was checked against the paper's PDF):
+- **[Rosay]** A. Rosay, E. Cheval, F. Carlier, P. Leroux, "Network Intrusion Detection: A Comprehensive Analysis of CIC-IDS2017", ICISSP 2022. DOI 10.5220/0010774000003120.
+- **[Rios]** V. de Miranda Rios, P. R. M. Inácio, D. Magoni, M. M. Freire, "Detection of Slowloris Attacks using Machine Learning Algorithms", ACM SAC 2024. DOI 10.1145/3605098.3635919.
+- **[Asulba]** B. Asulba, P. F. Souto, L. Almeida, "Bringing IoT Intrusion Detection to the Edge", ICFNDS 2024. DOI 10.1145/3726122.3726166.
 
-| Reported value (prior work) | Source | Status | This project (measured) | Comparison |
-| :--- | :--- | :--- | :--- | :--- |
-| 99.77–99.96% accuracy, DT/RF/XGBoost, flow-level, LYCOS-IDS2017 / CIC-IDS2017 | Not identified. The LYCOS-IDS2017 paper (Rosay et al., ICISSP 2022, DOI 10.5220/0010774000003120) reports accuracies in this range, but a search snippet put 99.96% on a k-NN row, not on DT/RF/XGBoost | Not found | Flow level (LYCOS, all 75 features): 99.8% accuracy, macro-F1 0.970–0.985. Window level: 99.74–99.86% accuracy, macro-F1 0.925–0.959 | Accuracy is in the same range at both levels. Accuracy is dominated by BENIGN; macro-F1 shows the gap (8–9% of slow-HTTP flows are missed). Windows give per-second alerts; flow records exist only after a flow ends |
-| 99.80% accuracy, FPR 0.085%, FRE hybrid (fuzzy logic + random forest + Euclidean distance), distributed Slowloris traces | "Detection of Slowloris Attacks Using Machine Learning Algorithms", ACM SAC 2024, DOI 10.1145/3605098.3635919 (also HAL hal-04621123) | Accuracy confirmed (99.80% test accuracy for FRE with default parameters). FPR 0.085% not found in what could be read | Deployed model on the Slowloris test traces (window level): SLOW_HTTP recall 0.912, benign FPR 0.96%. Incident FPR: 0.014–0.032% | Same traces (Zenodo 8316038), but the source classifies records of the whole trace, while this project uses one-way 1 s windows with a temporal split. The project's incident FPR target (0.085%) was taken from this value |
-| ~1.27 ms per packet against ~27.81 ms per flow, packet-window vs full-flow feature extraction, IoT data | "Bringing IoT Intrusion Detection to the Edge", ACM, DOI 10.1145/3726122.3726166 | Partial: 27.81 ms appears in the paper, but what it measures could not be checked. 1.27 ms not found | 18.8 µs mean per packet (parse + window update) on one capped core | Per-packet cost is about 68× lower than the reported 1.27 ms, but the work measured is likely different (Python header parsing only, no payload) |
-| 80–113 MB RAM, 0.40–0.80 s batch time, tree models, quad-core edge CPU | Not identified (possibly the same edge paper; not checked) | Not found | 72–109 MB per tree model, 111 MB whole process; 0.23–3.9 ms per batch of 32 windows | Similar memory; the batch sizes of the source are unknown, so the times cannot be compared |
-| 1.73–3.01 s batch time, 240–282% CPU, MLP, same hardware | Not identified | Not found | MLP: 1.0 ms per 32 windows, 386 MB, at most 100% (one core by the cap) | Over 100% CPU means the source used several cores; this project caps at one. The project's MLP is small (0.08 MB), and its cost is mostly PyTorch's memory |
+| Reported in prior work | Source | This project (measured) | Comparison |
+| :--- | :--- | :--- | :--- |
+| 99.88–99.96% accuracy, FPR 0.06–0.13%, DT and RF, flow-level, binary (benign vs attack) | [Rosay] Table 3 (LYCOS-IDS2017 99.92–99.96%; original CIC-IDS2017 CSVs 99.88–99.90%) | Flow level, LYCOS, 5 classes, temporal split: 99.8% accuracy, benign FPR 0.01–0.02%, macro-F1 0.970–0.985. Window level: 99.74–99.86% accuracy, macro-F1 0.925–0.959 | Accuracy is close at both levels. It says little, because about 98% of our test windows are benign. Macro-F1 shows what accuracy hides: 8–9% of slow-HTTP flows are missed. Windows give per-second alerts; flow records exist only after a flow ends |
+| 99.80% test accuracy for FRE, attack recall 99.70%, FPR ≈ 0.18%; DT, XGBoost, RF 99.29–99.54% | [Rios] Table 4. The FPR is derived from its confusion matrix (0.90 FP against 494.90 TN; legitimate recall 99.82%) | Deployed model on the same Slowloris traces, window level: SLOW_HTTP recall 0.912, benign FPR 0.96%. On MAN-IF, held out of training: recall 0.86–0.88. Incident FPR after the buffer: 0.014–0.032% | [Rios] merges the four traces and splits records 75:25 at random, so neighbouring seconds of one attack sit in both train and test. This project splits in time and holds MAN-IF out, which is harder; its window recall is lower. Our incident-FPR target (0.085%) is stricter than the source's 0.18% |
+| Tree models (DT, XGBoost, RF, FRE): 86–113 MB RAM, 137–159% CPU, 0.40–0.80 s to classify the test set | [Rios] Table 6. GNU `time` over each classification run, desktop quad-core CPU, 8 GB | Whole benchmark process: 72–109 MB per tree model; the whole server with two models, capture and dashboard: 111 MB. CPU capped at one core. 0.23–3.9 ms per batch of 32 windows | Memory is measured the same way (whole process) and is similar. The times are not comparable: the source times a whole run (about 563 test records per repeat), likely including start-up, while this project times one batch of windows |
+| MLP: 80–90 MB RAM, 246–282% CPU, 1.73–3.01 s | [Rios] Table 6 | MLP (PyTorch, 1 thread): 386 MB, at most 100% of one core, 1.0 ms per batch of 32 | The source's MLP used more CPU and time than its trees but not more RAM. Ours uses far more RAM: the source's MLP is scikit-learn's (its Table 2 parameters), ours runs on PyTorch, whose runtime is most of the 386 MB (task 5.2). Over 100% CPU means the source used several cores |
+| `tstat` flow-feature extraction: 0.35 ms per packet, 2.43 ms per flow, 22 MB; over 3,800 packets/s without drops; one-class SVM inference 6.59–27.81 ms per flow | [Asulba] Tables 7, 8 and 11, Raspberry Pi 3B+ | 18.8 µs per packet (parse and window update); 25,000 packets/s with no drops on one laptop core | Different hardware (Cortex-A53 against an x86 laptop core) and different work (TCP flow tracking against one-way windows). The comparison only shows that per-packet work in Python fits on one core; a Raspberry Pi run (optional in task 5.2, not done) would be needed to compare like for like |
 
-**Spec inconsistency found:** the Design Spec gives 80–113 MB, the Architecture Spec's sanity note gives 80–112 MB. Use the value in the source once it is found.
+**Values removed.** The Design Spec used to list "99.77%" accuracy, "FPR 0.085%" for FRE, and "~1.27 ms/packet". None of the three is in these papers, so they were removed from the specs (Design Spec §6.2 note). The 0.085% incident-FPR target stays as a project choice. "80–112 MB" and "80–113 MB" in the specs are now 86–113 MB, the value in [Rios].
 
 **What the comparison supports.**
-- **Accuracy.** The project's accuracy is in the range prior work reports, at flow and at window level. That says little: the test data is about 98% benign.
-- **Memory.** A full one-way detector (capture, windows, two models and the dashboard server) fits in the RAM prior work reports for a tree model alone. This needed the NumPy export of task 5.2.
-- **Not supported.** Claims that the project is faster than prior work. The measured work differs, and the reported times could not be checked.
+- **Accuracy.** The project's accuracy is in the range prior work reports, at flow and at window level. That says little on data that is about 98% benign.
+- **Memory.** The complete one-way detector (capture, windows, two models and the dashboard server, 111 MB) fits in the RAM [Rios] reports for one tree model's classification run. This needed the NumPy export of task 5.2.
+- **Generalisation.** Prior work's near-perfect Slowloris scores come from a random split of merged traces. With a temporal split and an unseen network, this project's recall is lower and false alarms are higher. That difference is a finding to report, not a weakness hidden by the comparison.
+- **Not supported.** Claims that the project is faster than prior work. The measured work and the hardware differ.
 
 ## 4. Gaps that remain open
 
@@ -74,4 +75,3 @@ Edge view (the deployed view). Macro-F1 is on the full test split. Resource numb
 - **Probe-style port scans in CIC-IDS2017.** Recall is 0.64–0.75 without the testbed scan run (`scan-testbed.md`).
 - **The gentlest held-out RoQ setting** (T = 4 s, ON = 0.1 s). It is detected, but slowly (median 19 s in the victim view).
 - **Single hardware.** Docker Desktop on one laptop only. The 1 vCPU VM and the Raspberry Pi runs were not done.
-- **Literature sources.** Three of the five §6.2 values have no confirmed source (section 3).

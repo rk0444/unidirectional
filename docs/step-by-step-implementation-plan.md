@@ -158,7 +158,7 @@ ids-unidirectional/
   *Outcome:* `reports/edge_benchmark.md`. Every target is met: 18.8 µs per packet, 25,000 packets/s sustained, 3.9 ms p95 per window, 111 MB RSS. Meeting the memory target needed one change: the runtime predicts from models exported to NumPy arrays (`src/models/edge.py`), without scikit-learn and pandas, which cost about 100 MB of RSS. The optional VM and Raspberry Pi runs were not done.
 - **5.3** Fill in the results tables and compare them with the literature reference values (cited, clearly labelled as prior work).
 
-  *Outcome:* `reports/results.md`, and the Architecture Spec §5 results table. Every §6.1 target is met on the test split, with two qualifications: macro-F1 falls below 0.95 without the easy testbed scan run, and cross-environment false alarms stay high. The sources of the §6.2 literature values are not named in the specs. A web search confirmed one value (FRE, 99.80% accuracy) and partly one other; the full texts could not be read. The three unsourced values must be sourced or dropped in task 5.4.
+  *Outcome:* `reports/results.md`, and the Architecture Spec §5 results table. Every §6.1 target is met on the test split, with two qualifications: macro-F1 falls below 0.95 without the easy testbed scan run, and cross-environment false alarms stay high. The §6.2 literature values were checked against the three source papers. Three values were not in any of them (99.77% accuracy, FPR 0.085%, 1.27 ms/packet) and were replaced with the values the papers report.
 - **5.4** Write the report:
   - limitations: out-of-scope attack classes, drops under extreme floods, adversarial evasion, dataset bias;
   - future work: MQTT, BiGRU, adaptive thresholds.

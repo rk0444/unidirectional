@@ -49,7 +49,7 @@ The deployed detector classifies **1-second windows of inbound traffic per prote
 
 **Uses**
 1. **Packet labels.** Each packet is joined to a LYCOS flow by 5-tuple (either orientation), with its timestamp inside [flow start, flow end]. If the flow identifiers or timestamps needed for this join are missing from the released files, labels fall back to published attacker IPs and attack time ranges.
-2. **Flow-level baseline.** RF/XGBoost on all flow features, then RFE down to 20–50 features. This puts the claim of 99.77–99.96% accuracy *reported in prior work* into context, using the project's own temporal split.
+2. **Flow-level baseline.** RF/XGBoost on all flow features, then RFE down to 20–50 features. This puts the 99.88–99.96% accuracy *reported in prior work* (Rosay et al., ICISSP 2022) into context, using the project's own temporal split.
 3. **Direction ablation.** All flow features vs forward-only flow features (every `Bwd*` feature and every feature mixing both directions removed), evaluated on the same split.
 
 The exact feature count of the release (reported as 82–84 depending on whether identifier columns are counted) is recorded after download, and one number is used throughout the report.
@@ -198,14 +198,17 @@ Gaussian Naive Bayes and LDA (scikit-learn defaults) give a lower bound on perfo
 
 All reported resource figures are measured in a Docker container capped with `--cpus=1.0 --memory=512m --memory-swap=512m` on the development machine. The host CPU model and Docker version are recorded with the results. Optional repeats: a 1 vCPU / 512 MB VM, and a Raspberry Pi 4 if one is available.
 
-**Values reported in prior work** (quad-core 1.9 GHz edge CPU, 4–8 GB RAM; *as reported*, cite the source):
+**Values reported in prior work** (Rios et al., ACM SAC 2024, Tables 4 and 6, DOI 10.1145/3605098.3635919: distributed Slowloris records, desktop quad-core 64-bit CPU with 8 GB RAM; default / optimised hyperparameters; *as reported*):
 
-| Model | Accuracy | CPU | RAM | Batch time |
+| Model | Test accuracy | CPU | RAM | Time to classify the test set |
 | :--- | :--- | :--- | :--- | :--- |
-| DT | 99.29–100% | 156–159% | 86–96 MB | 0.40–0.49 s |
-| RF | 99.52–99.96% | 139–145% | 89–99 MB | 0.54–0.79 s |
-| FRE | 99.80–100% | 137–148% | 100.6–112.9 MB | 0.69–0.80 s |
-| MLP | 99.10–99.92% | 246–282% | 80–90 MB | 1.73–3.01 s |
+| DT | 99.29–99.38% | 156–159% | 86–96 MB | 0.40–0.49 s |
+| XGBoost | 99.49–99.51% | 138–144% | 89–99 MB | 0.54–0.73 s |
+| RF | 99.52–99.54% | 139–145% | 89–99 MB | 0.54–0.79 s |
+| FRE | 99.80% | 137–148% | 100.6–112.9 MB | 0.69–0.80 s |
+| MLP | 99.24–99.36% | 246–282% | 80–90 MB | 1.73–3.01 s |
+
+An earlier version of this table gave accuracy ranges up to 100% and a "1.9 GHz edge CPU"; neither is in the source (checked in task 5.3).
 
 **How to read these values.** In that source the MLP's RAM was *not* higher than the tree models'; its cost showed up as CPU and time. The source also shows MLP accuracy overlapping with the tree models. The project therefore does **not** claim "95% memory reduction" or "superior accuracy" for tree models. The claims made are about inference latency and CPU under a 1-core cap, as measured.
 
