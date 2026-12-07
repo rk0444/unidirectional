@@ -162,6 +162,8 @@ ids-unidirectional/
 - **5.4** Write the report:
   - limitations: out-of-scope attack classes, drops under extreme floods, adversarial evasion, dataset bias;
   - future work: MQTT, BiGRU, adaptive thresholds.
+
+  *Outcome:* `reports/final-report.md`. It covers the design, data and protocol, the results per objective, the cited comparison with prior work, the limitations (the four listed above, plus validity threats and single hardware) and future work. Every number links to its phase report.
 - **5.5** Prepare the demo script and slides. Keep 2–3 days of slack.
 
 **Deliverables**
