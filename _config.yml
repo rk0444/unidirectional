@@ -1,5 +1,0 @@
-# GitHub Pages (Jekyll): README.md is the home page; reports/ and docs/ render as linked pages.
-title: Unidirectional Cyber-Threat Detection
-description: One-way, header-only intrusion detection on 1 s traffic windows, on one CPU core
-theme: jekyll-theme-primer
-exclude: [src/, tests/, docker/, reference/, tools/, data/, models/, CLAUDE.md, pyproject.toml, "requirements-*.txt"]
