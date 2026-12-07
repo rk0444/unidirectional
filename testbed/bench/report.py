@@ -52,7 +52,7 @@ def summarise(samples, rs):
                      "backlog_max": max(s["health"]["backlog"] for s in during),
                      "lag_s": lag, "cpu_median": round(float(np.median(cpu)), 0) if cpu else None,
                      "cpu_max": round(max(cpu), 0) if cpu else None,
-                     "rss_max_mb": max(s["telemetry"].get("rss_mb", 0) for s in during if s["telemetry"]) if during else None,
+                     "rss_max_mb": max((s["telemetry"].get("rss_mb", 0) for s in during if s["telemetry"]), default=None),
                      "sustained": drop < DROP_OK and lag is not None and lag <= LAG_OK})
     return rows
 

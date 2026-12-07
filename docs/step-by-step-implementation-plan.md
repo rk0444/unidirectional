@@ -131,7 +131,7 @@ ids-unidirectional/
   - a `pcapy-ng` capture thread with a BPF filter;
   - a bounded queue (65,536) with a drop counter;
   - a processing thread;
-  - batched inference at each window boundary with the decision model (`src/models/ensemble.py`: mean of XGBoost and FRE, Design Spec §4);
+  - batched inference at each window boundary with the decision model (`src/models/ensemble.py`: mean of XGBoost and FRE, Design Spec §4; since task 5.2 the edge runs it from exported arrays, `src/models/edge.py`);
   - the degraded-window flag when drops exceed 1%.
 - **4.5** Write the FastAPI server: `/ws/events` and the REST endpoints, using the alert payload schema from Design Spec §7.3.
 
@@ -185,12 +185,14 @@ ids-unidirectional/
 | Per-packet processing | ≤ 50 µs mean, ≤ 200 µs p99 | `perf_counter` around parse + push over a replayed PCAP |
 | Sustained throughput | ≥ 10,000 packets/s with < 0.1% drops | `tcpreplay --pps` sweep in the capped container |
 | Window inference | ≤ 50 ms p95 (tree models) | Batched `predict_proba` on real test windows |
-| Peak RSS | ≤ 200 MB (stretch ≤ 128 MB) | `ru_maxrss` plus `/usr/bin/time -v`, per model process |
+| Peak RSS | ≤ 200 MB (stretch ≤ 128 MB) | `ru_maxrss` per model process, cross-checked with the live server's own RSS (task 5.2) |
 | RFE subset loss | ≤ 1 pp macro-F1 against all 37 features | Test split |
 | Direction ablation | Report Δ macro-F1 (hypothesis: ≤ 1 pp) | LYCOS flows: forward-only vs bidirectional |
 | Dashboard delay | ≤ 1 s after window close | Timestamped WebSocket messages |
 
 ### Edge benchmark script
+This is the planning version. The script as built in task 5.2 is `tests/benchmark_edge.py`: it takes `<kind>_<view>` and the exported runtime models (`src/models/edge.py`), not joblib files, which the runtime image cannot load. It also measures the per-packet cost through `Detector.packet`.
+
 ```python
 # tests/benchmark_edge.py
 """Run inside the capped container, one model per process:

@@ -160,7 +160,7 @@ Every model is benchmarked in a **separate process** inside the same capped cont
 | Per-packet processing cost | `time.perf_counter()` around parse + `WindowAggregator.push` over a replayed PCAP; report mean, p50 and p99 in µs |
 | Sustained throughput | `tcpreplay --pps=N` onto a veth pair at increasing N until the drop rate exceeds 0.1% |
 | Per-window inference latency | `perf_counter()` around the batched `predict_proba` on real test windows; report p50 and p95 in ms |
-| Peak memory | `resource.getrusage(RUSAGE_SELF).ru_maxrss`, cross-checked with `/usr/bin/time -v` and `docker stats` |
+| Peak memory | `resource.getrusage(RUSAGE_SELF).ru_maxrss` per model process, cross-checked with the RSS the live server reports (`psutil`) under the same cap. `/usr/bin/time -v` and `docker stats` were planned but not used. The two measurements used agreed (109 MB offline, 111 MB for the whole live server, task 5.2) |
 | CPU | `psutil.Process().cpu_percent()` sampled each second, expressed as % of the single allowed core |
 | Detection quality | macro-F1 and per-class recall on the same test split for every model |
 

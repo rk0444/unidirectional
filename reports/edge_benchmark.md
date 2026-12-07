@@ -53,7 +53,7 @@ The trained models and the evaluation code are unchanged. All earlier results st
 - Inference: the 117,646 test windows of the edge view, in batches of 1 and 32 destinations; 300 batches after 10 warm-up batches.
 - Packet cost: the 100,810 packets of the demo capture (stealth, connect and UDP scans; one protected host), cut to 160 B as live. It is timed through `Detector.packet` with a no-cost model: parse, resegment, window update and source count, plus the feature step whenever a packet closes a window.
 
-**RSS** is the peak for model loading plus inference, before the packet list is loaded.
+**RSS** is the peak (`ru_maxrss`) for model loading plus inference, before the packet list is loaded. Cross-check: the live server with the deployed model reported 108–111 MB through `psutil` (live table below), against 109 MB here. `/usr/bin/time -v` and `docker stats` (Architecture §5) were not used.
 
 | Model | Files | Inference p95, 1 / 32 dests | Packet cost mean / p99 | Peak RSS |
 | :--- | ---: | ---: | ---: | ---: |
