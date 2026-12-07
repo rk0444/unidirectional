@@ -153,7 +153,7 @@ Both testbeds run on Docker networks declared `internal: true`; no generated tra
 
 ### 3.2 Splits (Methodology §7.2)
 - **No random splits.** Windows are never shuffled. Each CIC-IDS2017 day is cut by time into 70% train, 10% validation and 20% test, with a 60 s purge gap after every change of split. Each attack period is cut 70/10/20 on its own timeline, so every tool appears in train and test.
-- **Testbeds and Slowloris traces.** These are split by time the same way, with a 10 s purge gap, which covers the 10 s memory features. A test checks that no window's features reach into another split.
+- **Testbeds and Slowloris traces.** These are split by time the same way. The two testbeds use the same 60 s purge gap. The Slowloris traces use 10 s, because they last only 8.5–13 minutes and a 60 s gap would leave them no validation or test part; 10 s still covers the 10 s memory features. A test checks that no window's features reach into another split.
 - **Hold-outs, never trained on:**
   - the whole MAN-IF Slowloris trace, a network not seen in training;
   - the gentlest RoQ setting, T = 4 s with ON = 0.1 s, which cuts goodput by only 3%.
@@ -292,7 +292,7 @@ Three values the specs once attributed to prior work (99.77% accuracy, an FRE fa
 - **Payload attacks.** Attacks that live in the payload (SQL injection, exploits, malware delivery) and anything inside TLS are out of reach of a header-only sensor by design.
 - **Untested inside the six classes:**
   - **SYN floods and spoofed volumetric attacks:** CIC-IDS2017 has no SYN flood, and all its attacks come from one NAT address, so the distinct-source and SYN-flood parts of the volumetric signature are untested.
-  - **UDP and version scans:** most of their windows are `MIXED`, so they are rarely labelled or detected as port scans.
+  - **UDP, version and slow scans:** their scanner packets are a minority of most seconds. UDP and slow-scan windows are mostly `MIXED`; version-scan windows are mostly `BENIGN`, because nmap sends nothing while it waits on its service probes. So they are rarely labelled or detected as port scans.
   - **The CIC probe-style scan** (about 11 packets, no SYN, right after a large sweep) was missed in every one of its 16 test and validation windows.
 - **Short attacks.** An attack shorter than 3 seconds cannot raise an INCIDENT under the 3-of-5 persistence rule. Four such "blips" in the test split were not detected.
 
@@ -324,7 +324,7 @@ Poisoning of training data and attacks on the model itself were also not studied
   - The episode rule was adopted after the first test result.
   - The deployed model was chosen after MAN-IF was inspected.
   - Each case is recorded in the phase reports.
-- **Small numbers.** Validation has 37 port-scan windows, the test split 34 attack runs, and MAN-IF 58 slow-HTTP windows. One window or episode moves a rate by 1–5 points. Most results are seed 0; RF, XGBoost and FRE have 3-seed ranges, and FRE in the victim view varied from 0.864 to 0.921.
+- **Small numbers.** CIC-IDS2017 has 37 port-scan windows in validation and 81 in test, the test split 34 attack runs, and MAN-IF 58 slow-HTTP windows. One window or episode moves a rate by 1–5 points. Most results are seed 0; RF, XGBoost and FRE have 3-seed ranges, and FRE in the victim view varied from 0.864 to 0.921.
 
 ### 6.5 Hardware
 All resource numbers come from one laptop running Docker Desktop. The planned repeats on a 1 vCPU / 512 MB VM and on a Raspberry Pi were not done, so the edge figures show what fits in one capped x86 core, not what an ARM router achieves.

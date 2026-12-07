@@ -43,20 +43,20 @@
           <div><dt class="text-ink2 text-xs">ED resolution</dt><dd id="ed">–</dd></div>
         </dl>
         <h3 class="chart-h">Last 5 window probabilities (P<sub>attack</sub>, oldest → newest)</h3>
-        <div class="relative h-40"><canvas id="c-buf" aria-label="Bar chart of the last five attack probabilities"></canvas></div>
+        <div class="relative h-40"><canvas role="img" id="c-buf" aria-label="Bar chart of the last five attack probabilities"></canvas></div>
         <h3 class="chart-h mt-4">Aggregated score S(t)</h3>
-        <div class="relative h-40"><canvas id="c-score" aria-label="Line chart of the aggregated score with warning and incident thresholds"></canvas></div>
+        <div class="relative h-40"><canvas role="img" id="c-score" aria-label="Line chart of the aggregated score with warning and incident thresholds"></canvas></div>
       </section>
     </div>
 
     <section class="card" aria-labelledby="ev-h">
       <h2 id="ev-h" class="section-h">Evidence — alert windows of the selected host</h2>
       <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        <figure><figcaption class="chart-h">Packets per window</figcaption><div class="relative h-36"><canvas id="c-pkt" aria-label="Packets per window"></canvas></div></figure>
-        <figure><figcaption class="chart-h">Distinct source ports</figcaption><div class="relative h-36"><canvas id="c-ports" aria-label="Distinct source ports per window"></canvas></div></figure>
-        <figure><figcaption class="chart-h">5-tuple entropy and small-PSH ratio (0–1)</figcaption><div class="relative h-36"><canvas id="c-ratio" aria-label="Normalised 5-tuple entropy and small PSH ratio"></canvas></div></figure>
-        <figure><figcaption class="chart-h">Sub-bin CV (burstiness)</figcaption><div class="relative h-36"><canvas id="c-cv" aria-label="Sub-bin coefficient of variation"></canvas></div></figure>
-        <figure><figcaption class="chart-h">TCP flags per window</figcaption><div class="relative h-36"><canvas id="c-flags" aria-label="Stacked TCP flag counts per window"></canvas></div></figure>
+        <figure><figcaption class="chart-h">Packets per window</figcaption><div class="relative h-36"><canvas role="img" id="c-pkt" aria-label="Packets per window"></canvas></div></figure>
+        <figure><figcaption class="chart-h">Distinct source ports</figcaption><div class="relative h-36"><canvas role="img" id="c-ports" aria-label="Distinct source ports per window"></canvas></div></figure>
+        <figure><figcaption class="chart-h">5-tuple entropy and small-PSH ratio (0–1)</figcaption><div class="relative h-36"><canvas role="img" id="c-ratio" aria-label="Normalised 5-tuple entropy and small PSH ratio"></canvas></div></figure>
+        <figure><figcaption class="chart-h">Sub-bin CV (burstiness)</figcaption><div class="relative h-36"><canvas role="img" id="c-cv" aria-label="Sub-bin coefficient of variation"></canvas></div></figure>
+        <figure><figcaption class="chart-h">TCP flags per window</figcaption><div class="relative h-36"><canvas role="img" id="c-flags" aria-label="Stacked TCP flag counts per window"></canvas></div></figure>
       </div>
       <details class="mt-4 text-sm">
         <summary class="cursor-pointer text-ink2">Show the latest evidence as a table</summary>
