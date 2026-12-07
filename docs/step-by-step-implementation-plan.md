@@ -185,7 +185,7 @@ ids-unidirectional/
 | Per-packet processing | ≤ 50 µs mean, ≤ 200 µs p99 | `perf_counter` around parse + push over a replayed PCAP |
 | Sustained throughput | ≥ 10,000 packets/s with < 0.1% drops | `tcpreplay --pps` sweep in the capped container |
 | Window inference | ≤ 50 ms p95 (tree models) | Batched `predict_proba` on real test windows |
-| Peak RSS | ≤ 200 MB (stretch ≤ 128 MB) | `ru_maxrss` per model process, cross-checked with the live server's own RSS (task 5.2) |
+| Peak RSS | ≤ 200 MB (stretch ≤ 128 MB) | `ru_maxrss` per model process, cross-checked with the live server's RSS and the container's cgroup memory peak (task 5.2) |
 | RFE subset loss | ≤ 1 pp macro-F1 against all 37 features | Test split |
 | Direction ablation | Report Δ macro-F1 (hypothesis: ≤ 1 pp) | LYCOS flows: forward-only vs bidirectional |
 | Dashboard delay | ≤ 1 s after window close | Timestamped WebSocket messages |
