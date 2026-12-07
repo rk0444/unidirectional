@@ -4,7 +4,7 @@ Run on 2026-12-06 with `python -m src.models.evaluate` (about 25 minutes for bot
 
 **Protocol**
 - **Training:** every model is trained once per RoQ sensor view on the same final training split: CIC-IDS2017, Slowloris, RoQ run 4 and the port-scan run. Settings come from tasks 3.1–3.4: RFE subsets, tuned DT/RF/XGBoost with their balancing, FRE with its α, and the MLP as specified.
-- **Fixes included:** FRE uses the corrected fuzzy shoulders (commit 97776a2).
+- **Fixes included:** FRE uses the corrected fuzzy shoulders (commit 257607b).
 - **Scoring:** each model is scored once on the test split and the two hold-out sets. Nothing was tuned on these numbers.
 - **Models saved:** `models/<dt|rf|xgb|fre>_<view>.joblib` and `models/mlp_<view>.pt`. The task 3.2–3.4 versions are kept in `models/pre35/`.
 - **Reproducible:** a second run gave identical results.
