@@ -111,13 +111,13 @@ The detector needs the exported edge models (`models/edge_*.npz`, from the last 
 python -m src.dashboard.server --pcap <file.pcap> --protect 10.10.0.0/24
 ```
 
-**Live capture** (Linux, runtime image). The dashboard binds to `127.0.0.1` by default; serve it on a management interface only, never on the monitored segment:
+**Live capture** (Linux host, runtime image). The dashboard binds to `127.0.0.1` by default; serve it on a management interface only, never on the monitored segment:
 
 ```
-docker run --rm --cpus=1.0 --memory=512m --memory-swap=512m --network host \
-  --cap-drop=ALL --cap-add=NET_RAW --cap-add=NET_ADMIN -v "$PWD/models:/app/models:ro" \
-  ids-edge python-capture -m src.dashboard.server --iface eth0 --protect 192.168.10.0/24
+docker run --rm --cpus=1.0 --memory=512m --memory-swap=512m --network host --cap-drop=ALL --cap-add=NET_RAW --cap-add=NET_ADMIN -v "$PWD/models:/app/models:ro" ids-edge python-capture -m src.dashboard.server --iface eth0 --protect 192.168.10.0/24
 ```
+
+On Docker Desktop (Windows or macOS), `--network host` is the Docker VM's network: the container captures the VM's `eth0`, and the dashboard is not reachable from the desktop. Use the compose demo in `testbed/` there instead.
 
 **Alerts as JSON lines, without the dashboard:**
 
@@ -132,9 +132,12 @@ python -m src.engine.detector --pcap <file.pcap> --protect 10.10.0.0/24
 **Edge benchmark**, one model per process in the capped container:
 
 ```
-docker run --rm --cpus=1.0 --memory=512m --memory-swap=512m -v "$PWD/models:/app/models:ro" -v "$PWD/data:/app/data:ro" \
-  ids-edge python -m tests.benchmark_edge mean_roqedge data/bench/test_roqedge.npz
+docker run --rm --cpus=1.0 --memory=512m --memory-swap=512m -v "$PWD/models:/app/models:ro" -v "$PWD/data:/app/data:ro" ids-edge python -m tests.benchmark_edge mean_roqedge data/bench/test_roqedge.npz
 ```
+
+The windows file is made once with `python -m tests.benchmark_edge --export roqedge data/bench/test_roqedge.npz`.
+
+The Docker commands are written for PowerShell or a Linux shell, run from the repository root. In Git Bash on Windows, use `$(pwd -W)` instead of `$PWD`: Docker cannot mount the `/e/...` path that Git Bash gives.
 
 ## Documentation
 
