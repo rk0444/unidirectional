@@ -8,9 +8,11 @@ networks:
     ipam: {config: [{subnet: 10.10.0.0/24}]}      # the capture's subnet (see docker-compose.demo.yml)
 services:
   detector:
-    image: ids-edge
-    command: ["python-capture", "-m", "src.dashboard.server", "--iface", "eth0",
-              "--protect", "10.10.0.10/32", "--host", "0.0.0.0"]
+    # MODEL picks the decision model (default: the deployed mean). The MLP needs PyTorch, which only the
+    # dev image has: IDS_IMAGE=ids-dev IDS_PYTHON=python MODEL=mlp BENCH_WAIT=90 (it runs as root).
+    image: ${IDS_IMAGE:-ids-edge}
+    command: ["${IDS_PYTHON:-python-capture}", "-m", "src.dashboard.server", "--iface", "eth0",
+              "--protect", "10.10.0.10/32", "--host", "0.0.0.0", "--model", "${MODEL:-mean}"]
     cpus: 1.0
     mem_limit: 512m
     memswap_limit: 512m

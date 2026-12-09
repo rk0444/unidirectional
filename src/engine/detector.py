@@ -8,6 +8,7 @@ for tests and offline demos, a PCAP file read through the same queue. Parsing, r
 windowing are the code that built the training windows (src/datasets/build_windows.py), so live features
 match training. The decision model is the mean of XGBoost and FRE, run from its exported arrays
 (src/models/edge.py; same probabilities as src/models/ensemble.py, without scikit-learn or pandas).
+--model runs one model alone instead, for the per-model live benchmark (task 5.2).
 
 An event (§7.3 payload) is emitted for every destination window in WARNING or INCIDENT, and once when a
 destination returns to LEGITIMATE. A window is flagged degraded when more than 1% of the packets that
@@ -257,6 +258,28 @@ def run(det, iface=None, pcap=None, prefixes=()):
     return drops[0]
 
 
+MODELS = ("mean", "xgb", "fre", "rf", "dt", "mlp")
+
+
+def load_model(kind="mean", view="roqedge"):
+    """The decision model: the deployed mean (default) or one model alone, for the live benchmark."""
+    if kind != "mlp":
+        from src.models.edge import EdgeModel
+        return EdgeModel.load(kind, view)
+    # Baseline only: PyTorch and pandas are in the dev image, never the runtime image.
+    import pandas as pd
+    import torch
+    from src.models.mlp import MLP
+    torch.set_num_threads(1)                      # one core, as the tree models
+    m = MLP.load(f"models/mlp_{view}.pt")
+
+    class Live:                                   # the (P, s_fuzzy, ambiguous) triple Detector expects
+        def predict(self, X):
+            P = m.predict_proba(pd.DataFrame(np.asarray(X, np.float32), columns=FEATURES))
+            return P, np.zeros(len(P)), np.zeros(len(P), bool)
+    return Live()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     g = ap.add_mutually_exclusive_group(required=True)
@@ -265,10 +288,11 @@ def main():
     ap.add_argument("--protect", required=True, help="comma-separated protected prefixes, e.g. 10.10.0.0/24")
     ap.add_argument("--view", default="roqedge", choices=("roq", "roqedge"),
                     help="model view: roqedge for a TAP/SPAN in front of the hosts (default), roq on the host")
+    ap.add_argument("--model", default="mean", choices=MODELS,
+                    help="mean of XGBoost and FRE (deployed, default); the others are for benchmarking")
     a = ap.parse_args()
-    from src.models.edge import EdgeModel
     prefixes = a.protect.split(",")
-    det = Detector(EdgeModel.load("mean", a.view), protected(prefixes), lambda e: print(json.dumps(e), flush=True))
+    det = Detector(load_model(a.model, a.view), protected(prefixes), lambda e: print(json.dumps(e), flush=True))
     run(det, a.iface, a.pcap, prefixes)
 
 

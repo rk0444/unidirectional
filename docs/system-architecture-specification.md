@@ -168,14 +168,14 @@ Every model is benchmarked in a **separate process** inside the same capped cont
 
 | Model | Macro-F1 | Peak RSS (MB) | Window inference p95, 32 dests (ms) | CPU % of 1 core at 10k pps | Model file size (MB) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Decision Tree | 0.925 | 72 | 0.23 | not measured live | 0.02 |
-| Random Forest (RFE) | 0.950–0.952 | 79 | 1.61 | not measured live | 1.7 |
-| XGBoost (RFE) | 0.958–0.959 | 109 | 2.22 | not measured live | 0.4 |
-| FRE hybrid | 0.947–0.951 | 76 | 2.24 | not measured live | 1.0 |
-| **XGBoost + FRE (deployed)** | 0.956 | 109 (111 whole server) | 3.88 | **36** | 1.4 |
-| MLP (PyTorch, CPU) | 0.801 | 386 | 1.01 | not measured live | 0.08 |
+| Decision Tree | 0.925 | 72 | 0.23 | 45 | 0.02 |
+| Random Forest (RFE) | 0.950–0.952 | 79 | 1.61 | 46 | 1.7 |
+| XGBoost (RFE) | 0.958–0.959 | 109 | 2.22 | 42 | 0.4 |
+| FRE hybrid | 0.947–0.951 | 76 | 2.24 | 41 | 1.0 |
+| **XGBoost + FRE (deployed)** | 0.956 | 109 (111 whole server) | 3.88 | **44** (36 in task 5.2) | 1.4 |
+| MLP (PyTorch, CPU) | 0.801 | 386 | 1.01 | 58 (dev image) | 0.08 |
 
-Macro-F1 ranges are over 3 seeds. Live CPU was measured for the deployed model only; packet cost is the same for every model (18.7–21.5 µs offline).
+Macro-F1 ranges are over 3 seeds. Live CPU: one protected destination, one run per model (`reports/edge_benchmark.md`, "Live CPU per model"); differences between the tree models are within host noise. The MLP's 386 MB is the offline benchmark process; the live MLP server peaked at 425 MB.
 
 **Sanity measurement from the reference implementation** (development machine): a 100-tree RF with depth ≤ 12 on 16 features took about 3.9 ms per batch of 32 windows. Process peak RSS after loading scikit-learn and the model was about 161 MB. This is why the RSS target is ≤ 200 MB rather than the 86–113 MB reported in prior work for tree models (Rios et al., SAC 2024, Table 6).
 

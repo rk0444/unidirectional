@@ -41,7 +41,7 @@ Edge view (the deployed view). Macro-F1 is on the full test split. Resource numb
 - **p95** is from `edge_benchmark.md`. **p50** was not kept there, so the five tree rows were re-run on 2026-12-06 with the same harness and cap (their p95s agreed within 0.5 ms); the MLP p50 is from its original run.
 - **Training time** is wall-clock on the development machine, from `evaluation.json`, not capped and not comparable with the edge figures.
 - **Accuracy** is shown for completeness only. 97.6% of test windows are BENIGN, so a model that always says BENIGN would score 97.6%.
-- **CPU % at 10,000 packets/s** was measured live for the deployed model only: 36%. Packet cost does not depend on the model (18.7–21.5 µs for every model offline), and window inference adds about 0.4% of a core at 32 busy destinations, so the other tree models would land within a few points of it. That is an estimate, not a measurement. The MLP was not run live.
+- **CPU % at 10,000 packets/s**, measured live per model, one protected destination (`edge_benchmark.md`, "Live CPU per model"): DT 45%, RF 46%, XGBoost 42%, FRE 41%, deployed 44% (36% in the task 5.2 run), MLP 58%. Every model kept up with no drops. The spread between tree models is within host noise; parsing and windowing, shared by every model, take nearly all of it.
 - **MLP memory** includes PyTorch, the real deployment cost (Methodology §5.3). It is the only model over the 200 MB target.
 
 ## 3. Comparison with prior work (Design Spec §6.2)

@@ -26,7 +26,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 
-from src.engine.detector import Detector, protected, run
+from src.engine.detector import MODELS, Detector, load_model, protected, run
 
 RING = 1_000
 CLIENT_QUEUE = 1_000
@@ -113,7 +113,6 @@ def create_app(det: Detector, start):
 
 def main():
     import uvicorn
-    from src.models.edge import EdgeModel
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--iface")
@@ -122,9 +121,11 @@ def main():
     ap.add_argument("--view", default="roqedge", choices=("roq", "roqedge"))
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--model", default="mean", choices=MODELS,
+                    help="mean of XGBoost and FRE (deployed, default); the others are for benchmarking")
     a = ap.parse_args()
     prefixes = a.protect.split(",")
-    det = Detector(EdgeModel.load("mean", a.view), protected(prefixes), lambda e: None)
+    det = Detector(load_model(a.model, a.view), protected(prefixes), lambda e: None)
     app = create_app(det, lambda: run(det, a.iface, a.pcap, prefixes))
     uvicorn.run(app, host=a.host, port=a.port, workers=1)
 

@@ -125,6 +125,28 @@ Rates up to 20,000 and 30,000 come from the first run; 22,500–27,500 come from
 - **Docker Desktop.** The host is a laptop running Docker Desktop's VM, not the 1 vCPU / 512 MB VM or a Raspberry Pi 4. Those optional runs (plan task 5.2) were not done.
 - **One traffic mix.** The packet mix is the scan capture's (about 70 B per packet). Other mixes were not measured.
 
+## Live CPU per model (added 2026-12-09)
+
+The live run above used the deployed model only. To fill the CPU column of the model benchmark, the same harness ran once per decision model at 10,000 packets/s, with `--model` choosing the model (`MODEL=… docker compose -f docker-compose.bench.yml up`; testbed README).
+- **Tree models** ran in the `ids-edge` image, as deployed.
+- **MLP** ran in the `ids-dev` image as root with plain `python`, because PyTorch is kept out of the runtime image. Its warm-up was 90 s instead of 40 s, so PyTorch had loaded before the first round.
+
+| Model | CPU median / max, % of the core | Packet cost (median, µs) | Inference per window (median, ms) | RSS, whole server | Drops | Windows host load (median) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Decision tree | 45 / 84 | 25.3 | 0.62 | 76 MB | 0 | 40% |
+| Random forest | 46 / 75 | 27.1 | 1.12 | 84 MB | 0 | 46% |
+| XGBoost | 42 / 58 | 24.6 | 1.21 | 107 MB | 0 | 34% |
+| FRE | 41 / 83 | 24.0 | 1.65 | 82 MB | 0 | 36% |
+| **XGBoost + FRE (deployed)** | 44 / 76 | 24.9 | 3.60 | 108 MB | 0 | 54% |
+| MLP (PyTorch, 1 thread) | 58 / 85 | 32.6 | 5.46 | 425 MB | 0 | 56% |
+
+**Reading it.**
+- **Every model keeps up at 10,000 packets/s** with no drops, at 41–46% of the core for the tree models and 58% for the MLP.
+- **The model barely matters for CPU.** One protected destination gives one window per second, so inference costs 0.6–5.5 ms of each second: at most about 0.5% of the core. Parsing and windowing, which every model shares, take nearly all the rest. The MLP's higher packet cost (32.6 µs) is probably its PyTorch threads and the larger process competing with capture, but that was not isolated.
+- **Memory does differ:** 76–108 MB for the tree models, 425 MB for the MLP. The MLP is the only one over the 200 MB target.
+
+**Noise, and a discarded first pass.** A first pass (same day, order mean, XGBoost, FRE, RF, DT, at 10,000 and 20,000 packets/s) gave 38, 51, 36, 60 and 72% at 10,000. Packet cost, which does not depend on the model, rose from 22 to 46 µs over that pass, so the laptop was getting busier, not the models costlier. The table above is the second pass, run in reverse order, with Windows CPU load logged every 5 s. Its packet costs agree within 3 µs across the tree models. The CPU figures still carry a few points of host noise: the deployed model measured 36% in the task 5.2 run and 38–44% here. The 20,000 packets/s results of the first pass are not used. Raw logs: `data/raw/bench/models/` and `models2/` (not committed).
+
 ## Other fixes made in this task
 - **Dashboard packet-cost telemetry.** `Detector.packet` also timed the window inference triggered when a packet closed a window. The 56 µs per packet reported in task 4.5 included that inference. Packet cost now excludes it.
 - **Kernel drops** (`pcap_stats`) now count in the drop rate and the degraded-window flag. This removes the Phase 4 `shortcut:`.

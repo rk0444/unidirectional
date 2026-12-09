@@ -98,4 +98,4 @@ docker compose -f docker-compose.bench.yml down
 cd .. && python testbed/bench/report.py data/raw/bench/probe.jsonl data/raw/bench/replay.log
 ```
 
-`ROUND_S` sets the seconds per rate. Results: `reports/edge_benchmark.md`.
+`ROUND_S` sets the seconds per rate. `MODEL` picks the decision model (`mean`, the default, or `xgb`, `fre`, `rf`, `dt`); for the MLP add `IDS_IMAGE=ids-dev IDS_PYTHON=python BENCH_WAIT=90`, because PyTorch is only in the dev image. Results: `reports/edge_benchmark.md`.

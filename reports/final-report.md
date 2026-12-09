@@ -220,7 +220,7 @@ Test split, deployed model (victim / edge view; `reports/ensemble-output.txt`):
 | MLP (PyTorch, 1 thread) | 0.801 | 386 MB | 0.50 / 1.01 ms | 0.08 MB | 92 s |
 
 - **The tree models dominate the MLP** on every quality measure. The MLP is the only model over the 200 MB memory target, because of the PyTorch runtime.
-- **Live CPU** was measured for the deployed model only: 36% of a core at 10,000 packets/s.
+- **Live CPU** at 10,000 packets/s is 41–46% of the core for every tree model and the deployed mean, and 58% for the MLP, all without drops (`reports/edge_benchmark.md`). Parsing and windowing take nearly all of it, so the choice of model barely changes CPU; it changes memory.
 - **Without the testbed scan run**, which every tree model catches almost entirely, XGBoost scores 0.931–0.945 (victim) and 0.935–0.936 (edge), and the deployed model 0.942 / 0.932: just under the 0.95 target.
 
 ### 4.4 Objective 2: decision buffer (`reports/incidents.md`)
