@@ -46,6 +46,9 @@ SNAPLEN = 160              # Ethernet + max IP and TCP headers: the parser reads
 EVIDENCE = ["pkt_count", "h_5tuple_norm", "distinct_src_ports", "distinct_dst_ports", "small_psh_ratio", "subbin_cv",
             "iat_std_ms", "cnt_syn", "cnt_ack", "cnt_fin", "cnt_rst", "cnt_psh"]
 PROTO = {6: "TCP", 17: "UDP", 1: "ICMP"}
+# Suspects: each source's own share of the signature of the predicted class (Design Spec §7.3).
+RANK_BY = {"PORTSCAN": "dst_ports", "SLOW_HTTP": "connections", "BRUTE_FORCE": "connections",
+           "VOLUMETRIC_DOS": "packets", "ROQ": "packets"}
 STOP = object()
 
 
@@ -90,6 +93,7 @@ class Detector:
         self.theta_w = self.bank.params.get("theta_w", THETA_W)
         self.thresholds = {"theta_w": self.theta_w, "theta_i": self.bank.params.get("theta_i", THETA_I)}
         self.sources = defaultdict(Counter)          # (window, dst) -> (src, dport, proto) -> packets
+        self.talkers = defaultdict(dict)             # (window, dst) -> src -> [packets, SYNs, {dports}, {sports}]
         self.prev = {}                               # dst -> last emitted state
         self.n_events = 0
         self.seen = self.dropped = 0                 # packets in the open window / drops reported in it
@@ -117,7 +121,15 @@ class Detector:
             for q in resegment(p):
                 self.agg.push(q)                     # never closes a window: close_until already did
                 if q[2] in self.agg.states:
-                    self.sources[(self.agg.t0, q[2])][(q[1], q[4], q[5])] += 1
+                    w = (self.agg.t0, q[2])
+                    self.sources[w][(q[1], q[4], q[5])] += 1
+                    st = self.talkers[w].get(q[1])
+                    if st is None:
+                        st = self.talkers[w][q[1]] = [0, 0, set(), set()]
+                    st[0] += 1
+                    st[1] += q[7][0]                  # SYN
+                    st[2].add(q[4])
+                    st[3].add(q[3])
         self.cost_s += time.perf_counter() - t
 
     def close_until(self, now):
@@ -161,6 +173,7 @@ class Detector:
                 "window_start_iso": iso(t0), "timestamp_iso": iso(t0 + WINDOW_S), "dst_ip": dst,
                 "top_sources": [{"src_ip": a, "dst_port": b, "proto": PROTO.get(c, str(c)), "pkt_share": round(m / tot, 3)}
                                 for (a, b, c), m in src.most_common(3)],
+                "suspects": suspects(self.talkers.get((t0, dst), {}), CLASSES[k]),
                 "threat_class": CLASSES[k], "class_probability": round(float(p[k]), 3),
                 "p_attack": round(float(1 - p[0]), 3),
                 "decision_buffer_scores": [round(x, 3) for x in self.bank.buffers[dst].p],   # oldest -> newest
@@ -172,6 +185,8 @@ class Detector:
                 "edge_telemetry": telemetry})
         for key in [k for k in self.sources if k[0] <= t0]:
             del self.sources[key]
+        for key in [k for k in self.talkers if k[0] <= t0]:
+            del self.talkers[key]
 
     def finish(self):
         """End of a file: close the last open window."""
@@ -256,6 +271,17 @@ def run(det, iface=None, pcap=None, prefixes=()):
     except KeyboardInterrupt:
         stop.set()
     return drops[0]
+
+
+def suspects(talkers, cls, n=3):
+    """The n sources that carry most of the predicted class's signature in this window: a port scanner
+    touches many ports with few packets, so ranking by packets (top_sources) would miss it."""
+    rows = [{"src_ip": ip, "packets": t[0], "dst_ports": len(t[2]), "connections": len(t[3]), "syn": t[1]}
+            for ip, t in talkers.items()]
+    key = RANK_BY.get(cls, "packets")
+    tot = sum(r[key] for r in rows) or 1
+    rows.sort(key=lambda r: (r[key], r["packets"]), reverse=True)
+    return [{**r, "ranked_by": key, "share": round(r[key] / tot, 3)} for r in rows[:n]]
 
 
 MODELS = ("mean", "xgb", "fre", "rf", "dt", "mlp")

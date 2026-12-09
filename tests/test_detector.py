@@ -3,7 +3,7 @@ import socket
 import dpkt
 import numpy as np
 
-from src.engine.detector import Detector, bpf, protected, run
+from src.engine.detector import Detector, bpf, protected, run, suspects
 from src.features.window_features import FEATURES
 from src.labels.window_labels import CLASSES
 
@@ -61,6 +61,9 @@ def test_sustained_attack_raises_incident_with_spec_payload_then_clears():
     assert len(inc["decision_buffer_scores"]) == 5 and inc["decision_buffer_scores"][-1] == 0.95
     assert inc["top_sources"][0] == {"src_ip": "198.51.100.7", "dst_port": 80, "proto": "TCP", "pkt_share": 0.8}
     assert inc["evidence"]["distinct_src_ports"] == 50 and inc["ed_resolution_used"] is True
+    # SLOW_HTTP ranks by connections: .7 opened 40 of the 50, .8 the other 10
+    assert [(x["src_ip"], x["connections"], x["ranked_by"], x["share"]) for x in inc["suspects"]] == [
+        ("198.51.100.7", 40, "connections", 0.8), ("198.51.100.8", 10, "connections", 0.2)]
     assert inc["degraded_window"] is False and set(inc["edge_telemetry"]) == {
         "cpu_pct_of_core", "rss_mb", "pkt_cost_us_mean", "window_inference_ms", "drop_rate"}
 
@@ -124,3 +127,12 @@ def test_processing_failure_is_reported_not_silent(tmp_path):
     det = Detector(Broken(), protected(["10.10.0.0/24"]), lambda e: None)
     run(det, pcap=str(path))
     assert det.error.startswith("processing failed") and "bad model" in det.error
+
+
+def test_suspects_rank_a_port_scanner_above_a_busier_client():
+    # A web client sends 200 packets to port 80; a scanner sends 1 SYN to each of 50 ports.
+    talkers = {"10.10.0.11": [200, 0, {80}, {50000, 50001}], "10.10.0.31": [50, 50, set(range(1, 51)), {40000}]}
+    scan = suspects(talkers, "PORTSCAN")
+    assert scan[0]["src_ip"] == "10.10.0.31" and scan[0]["dst_ports"] == 50 and scan[0]["ranked_by"] == "dst_ports"
+    assert suspects(talkers, "VOLUMETRIC_DOS")[0]["src_ip"] == "10.10.0.11"     # a flood ranks by packets
+    assert suspects({}, "PORTSCAN") == []

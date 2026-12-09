@@ -360,6 +360,11 @@ Example: a slow-HTTP window, taken from the reference-implementation test.
     {"src_ip": "203.0.113.25", "dst_port": 80, "proto": "TCP", "pkt_share": 0.25},
     {"src_ip": "203.0.113.26", "dst_port": 80, "proto": "TCP", "pkt_share": 0.25}
   ],
+  "suspects": [
+    {"src_ip": "203.0.113.24", "packets": 36, "dst_ports": 1, "connections": 36, "syn": 0, "ranked_by": "connections", "share": 0.26},
+    {"src_ip": "203.0.113.25", "packets": 35, "dst_ports": 1, "connections": 35, "syn": 0, "ranked_by": "connections", "share": 0.25},
+    {"src_ip": "203.0.113.26", "packets": 35, "dst_ports": 1, "connections": 35, "syn": 0, "ranked_by": "connections", "share": 0.25}
+  ],
   "threat_class": "SLOW_HTTP",
   "class_probability": 0.97,
   "p_attack": 0.98,
@@ -390,6 +395,16 @@ Example: a slow-HTTP window, taken from the reference-implementation test.
 }
 ```
 `decision_buffer_scores` are listed oldest → newest. The aggregated score uses the weights in §5.5: 0.30·0.98 + 0.25·0.97 + 0.20·0.95 + 0.15·0.91 + 0.10·0.12 = 0.875 ≈ 0.88 > θ_I, and 4 of 5 windows have P > 0.5, so the state is INCIDENT. Because S(t) < 0.90, the severity is HIGH. `top_sources` replaces a single "flow identifier", because a window aggregates many flows.
+
+**`suspects` (added 2026-12-09).** `top_sources` ranks (source, port, protocol) by packets, so a port scanner, which sends one packet to each of many ports, ranks low behind ordinary clients. In the demo capture the scanner had 1% of the share and two web clients 99%. `suspects` aggregates per source address instead and ranks by the signature of `threat_class`:
+
+| Threat class | Ranked by |
+| :--- | :--- |
+| PORTSCAN | `dst_ports`, the distinct destination ports |
+| SLOW_HTTP, BRUTE_FORCE | `connections`, the distinct source ports |
+| VOLUMETRIC_DOS, ROQ | `packets` |
+
+`share` is the source's part of that measure's sum over all sources in the window. Ties are broken by packets, and the top 3 are kept. This is attribution by header evidence, not proof: with spoofed sources it names the spoofed addresses. The per-source counts add about 1 µs per packet (task 5.2 measurement, `reports/live-pipeline.md`).
 
 **Transport (task 4.5, `src/dashboard/server.py`):** `/ws/events` sends each payload as `{"type": "alert", "data": <payload>}`. It also sends `{"type": "telemetry", "data": <edge_telemetry of the last closed window, plus window_start_iso>}` once per second. `GET /api/v1/alerts?since=<ISO time>` returns the bare payloads from a ring buffer of the last 1,000.
 

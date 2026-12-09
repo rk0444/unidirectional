@@ -130,7 +130,12 @@ The first version showed the data but not the answer. The first thing on screen 
    - **Ended attacks show their peak, not their last second,** which is the wind-down: the model's confidence and the last-5 cells at the peak of S(t), and each evidence feature's highest value in any one second.
 5. **"Is the sensor OK?"** A one-line strip ("Sensor healthy · 20 µs per packet · 0% lost · …"). It names any value over its target and expands to the old tiles.
 
-**What the data can't say.** `top_sources` ranks (source, port) pairs by packets, so the page says "busiest senders", not "attackers". A port scanner that sends one packet to each of many ports ranks low: in the demo the scanner, 10.10.0.31, has 1% and the web clients 99%. Attributing the attack to a source would need a change to the detector; it is left as future work.
+**Likely source (added the same day).** `top_sources` ranks (source, port) pairs by packets. A port scanner sends one packet to each of many ports, so it ranks low: in the demo the scanner, 10.10.0.31, had 1% and the web clients 99%.
+- **Detector.** It now also counts, per window, each source's packets, SYNs, distinct destination ports and distinct source ports. Each alert gets `suspects`, ranked by the predicted class's signature (Design Spec §7.3).
+- **Dashboard.** It names the likely source of an attack: the address ranked first in the most seconds.
+- **Result.** In the demo both attacks name **10.10.0.31**, the testbed's scanner, ranked first in 28 of 32 and 28 of 29 seconds, with up to 759 ports in one second. The web clients ranked first only in a few seconds, which are named as "also ranked first at times".
+- **Cost.** About +1 µs per packet: 20.95–21.09 µs against 19.67–20.24 µs for the whole detector with a stub model on the demo capture, best of 5, two runs each, on the development machine.
+- **Limit.** This is header evidence, not proof. Spoofed sources are named as they appear.
 
 **Checked.**
 - **Browser:** the full demo capture, and a cut of it that ends mid-attack (to see the ongoing state), at 1440×900 and 390×844 with no sideways scroll.

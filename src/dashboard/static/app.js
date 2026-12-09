@@ -147,12 +147,18 @@ function buildAttacks() {                       // feed is oldest -> newest
       continue;
     }
     if (atk && sec(a.window_start_iso) - sec(atk.last.window_start_iso) > GAP_S) { open.delete(a.dst_ip); atk = null; }
-    if (!atk) { atk = { host: a.dst_ip, id: `${a.dst_ip}|${a.window_start_iso}`, events: [], classes: {}, sources: new Map(), peak: "MEDIUM" }; open.set(a.dst_ip, atk); out.push(atk); }
+    if (!atk) { atk = { host: a.dst_ip, id: `${a.dst_ip}|${a.window_start_iso}`, events: [], classes: {}, sources: new Map(), suspects: new Map(), peak: "MEDIUM" }; open.set(a.dst_ip, atk); out.push(atk); }
     atk.events.push(a); atk.last = a;
     const w = a.system_state === "INCIDENT" ? 2 : 1;          // incident windows count double for the label
     atk.classes[a.threat_class] = (atk.classes[a.threat_class] || 0) + w;
     if (SEV[a.severity][2] > SEV[atk.peak][2]) atk.peak = a.severity;
     for (const s of a.top_sources || []) atk.sources.set(s.src_ip, (atk.sources.get(s.src_ip) || 0) + s.pkt_share);
+    (a.suspects || []).forEach((s, i) => {      // per second, sources ranked by the class's own signature
+      const v = atk.suspects.get(s.src_ip) || { ip: s.src_ip, first: 0, seconds: 0, ports: 0, conns: 0, packets: 0 };
+      v.first += i === 0; v.seconds += 1; v.packets += s.packets;
+      v.ports = Math.max(v.ports, s.dst_ports); v.conns = Math.max(v.conns, s.connections);
+      atk.suspects.set(s.src_ip, v);
+    });
   }
   for (const atk of out) {
     atk.cls = Object.entries(atk.classes).sort((x, y) => y[1] - x[1])[0][0];
@@ -162,6 +168,8 @@ function buildAttacks() {                       // feed is oldest -> newest
     atk.state = atk.ongoing ? atk.last.system_state : "LEGITIMATE";
     const tot = [...atk.sources.values()].reduce((x, y) => x + y, 0) || 1;
     atk.top = [...atk.sources.entries()].sort((x, y) => y[1] - x[1]).map(([ip, v]) => [ip, v / tot]);
+    // Likely source: ranked first in the most seconds (older alerts without suspects: none).
+    atk.suspect = [...atk.suspects.values()].sort((x, y) => y.first - x.first || y.packets - x.packets)[0] || null;
   }
   return out;
 }
@@ -179,7 +187,7 @@ function renderBanner(attacks) {
       ? `Under attack: ${lc(threatName(worst.cls))} on ${worst.host}`
       : `Watching: unusual traffic to ${worst.host}`;
     $("banner-sub").textContent = (st === "INCIDENT" ? `Going on for ${dur(worst.secs)}` : `Looks like a ${lc(threatName(worst.cls))}, not confirmed yet`)
-      + (others > 0 ? ` · ${others} more machine${others > 1 ? "s" : ""} affected` : "");
+      + (worst.suspect ? ` · likely from ${worst.suspect.ip}` : "") + (others > 0 ? ` · ${others} more machine${others > 1 ? "s" : ""} affected` : "");
   } else {
     $("banner-h").textContent = "All clear: no attack right now";
     const lastEnd = attacks.length ? attacks[attacks.length - 1] : null;
@@ -228,7 +236,7 @@ function renderAttacks(attacks) {
     const name = el("td", "td"); name.append(el("div", "font-medium", threatName(a.cls)), el("div", "text-[11px] text-ink2", a.cls));
     const status = el("td", "td"); status.append(a.ongoing ? badge(STATE[a.state].word, STATE[a.state].status, STATE[a.state].icon) : el("span", "text-ink2", "Ended"));
     const peak = el("td", "td"); peak.append(badge(SEV[a.peak][0], SEV[a.peak][1]));
-    const src = a.top[0] ? `${a.top[0][0]}${a.top.length > 1 ? ` +${a.top.length - 1} more` : ""}` : "–";
+    const src = a.suspect ? a.suspect.ip : a.top[0] ? `${a.top[0][0]} (busiest)` : "–";
     tr.append(name, el("td", "td tabular-nums hidden sm:table-cell", a.host), el("td", "td tabular-nums", hms(a.start)),
       el("td", "td tabular-nums", dur(a.secs)), status, peak, el("td", "td tabular-nums text-xs hidden md:table-cell", src));
     return tr;
@@ -242,6 +250,19 @@ function normalText(k, kind) {
   if (!r) return "";
   const [lo, hi] = r;
   return lo <= (kind === "n" ? 1 : 0) ? `normal: up to ${fmt(hi, kind)}` : `normal: ${fmt(lo, kind)}–${fmt(hi, kind)}`;
+}
+
+const SIGN = { dst_ports: (v) => `up to ${v.ports.toLocaleString()} different ports in one second`,
+  connections: (v) => `up to ${v.conns.toLocaleString()} connections in one second`,
+  packets: (v) => `${v.packets.toLocaleString()} packets in all` };
+function sourceText(atk) {
+  const v = atk.suspect, n = atk.events.length;
+  if (!v) return atk.top.length ? [el("span", null, `Busiest senders: ${atk.top.slice(0, 3).map(([ip, s]) => `${ip} (${pct(s)})`).join(", ")}.`)] : [];
+  const by = atk.events.find((e) => e.threat_class === atk.cls && e.suspects?.length)?.suspects[0].ranked_by || "packets";
+  const others = [...atk.suspects.values()].filter((x) => x !== v && x.first > 0).map((x) => x.ip);
+  return [el("span", null, "Likely source: "), el("strong", "tabular-nums", v.ip),
+    el("span", null, ` — the top sender of this attack's signature in ${v.first} of ${n} seconds, ${SIGN[by](v)}.`
+      + (others.length ? ` Also ranked first at times: ${others.slice(0, 3).join(", ")}.` : ""))];
 }
 
 function renderEvidence(atk) {
@@ -282,8 +303,7 @@ function renderDetail(attacks) {
   $("detail-sub").textContent = `${atk.ongoing ? "Ongoing" : "Ended"} · started ${hms(atk.start)} UTC · ${atk.ongoing ? "so far " : "lasted "}${dur(atk.secs)} · worst level ${SEV[atk.peak][0]}`;
   const also = Object.keys(atk.classes).filter((c) => c !== atk.cls).map((c) => lc(threatName(c)));
   $("explain").textContent = (THREAT[atk.cls]?.what || "") + (also.length ? ` Some seconds also looked like: ${also.join(", ")}.` : "");
-  $("sources").textContent = atk.top.length
-    ? `Busiest senders during this attack: ${atk.top.slice(0, 3).map(([ip, s]) => `${ip} (${pct(s)})`).join(", ")}. These send the most packets; a scanner that sends one packet to each of many ports can rank low.` : "";
+  $("sources").replaceChildren(...sourceText(atk));
 
   // Threat level: S(t) per second; a gap breaks the line where seconds are not consecutive.
   const rows = atk.events.flatMap((e, i) => (i && sec(e.window_start_iso) - sec(atk.events[i - 1].window_start_iso) > 1 ? [null, e] : [e]));
