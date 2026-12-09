@@ -57,8 +57,9 @@ class Hub:
             q.put_nowait(msg)
 
 
-def create_app(det: Detector, start):
-    """det: the Detector; start(): runs capture + processing (blocking), called in a daemon thread."""
+def create_app(det: Detector, start, protected_prefixes=()):
+    """det: the Detector; start(): runs capture + processing (blocking), called in a daemon thread;
+    protected_prefixes: shown by the dashboard before any alert arrives."""
     hub, t_start = Hub(), time.time()
     det.on_event = hub.alert
 
@@ -92,7 +93,7 @@ def create_app(det: Detector, start):
                 "dropped": det.dropped_total, "backlog": det.queue.qsize() if det.queue else 0,
                 "uptime_s": round(time.time() - t_start, 1), "alerts": len(hub.alerts),
                 "clients": len(hub.clients), "last_window": det.telemetry.get("window_start_iso"),
-                "thresholds": det.thresholds}
+                "thresholds": det.thresholds, "protected": list(protected_prefixes)}
 
     @app.websocket("/ws/events")
     async def events(ws: WebSocket):
@@ -126,7 +127,7 @@ def main():
     a = ap.parse_args()
     prefixes = a.protect.split(",")
     det = Detector(load_model(a.model, a.view), protected(prefixes), lambda e: None)
-    app = create_app(det, lambda: run(det, a.iface, a.pcap, prefixes))
+    app = create_app(det, lambda: run(det, a.iface, a.pcap, prefixes), prefixes)
     uvicorn.run(app, host=a.host, port=a.port, workers=1)
 
 

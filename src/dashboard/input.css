@@ -26,5 +26,42 @@
   .td { @apply px-2 py-1.5 border-b border-line align-top; }
   .pill { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs border border-line; }
   .tile { @apply rounded-lg bg-surface border border-line p-3; }
-  .row-sel { @apply bg-white/5; }
+  .row { @apply cursor-pointer hover:bg-white/5 focus-visible:bg-white/5; }
+  .row-sel { @apply bg-white/10; box-shadow: inset 3px 0 0 #338ced; }
+  .sub-h { @apply text-sm font-semibold mb-0.5; }
+  .hint { @apply text-xs text-ink2 mb-1.5; }
+
+  /* Status banner: the state's colour on the left edge and as a tint, plus its icon and words */
+  .banner { @apply flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-line p-4 sm:p-5; border-left-width: 6px; }
+  .banner[data-state="good"] { border-left-color: var(--good); background: color-mix(in srgb, var(--good) 8%, var(--surface)); }
+  .banner[data-state="warning"] { border-left-color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, var(--surface)); }
+  .banner[data-state="critical"] { border-left-color: var(--critical); background: color-mix(in srgb, var(--critical) 14%, var(--surface)); }
+  .banner[data-state="serious"] { border-left-color: var(--serious); background: color-mix(in srgb, var(--serious) 12%, var(--surface)); }
+  .banner[data-state="unknown"] { background: var(--surface); }
+  .banner-icon { @apply shrink-0 flex items-center justify-center w-11 h-11 rounded-full; background: var(--page); }
+
+  /* Machine cards */
+  .host { @apply block w-full text-left rounded-lg bg-surface border border-line p-3 min-h-[44px]; border-left-width: 4px; }
+  button.host { @apply cursor-pointer transition-colors hover:bg-white/5; }
+  .host[data-status="good"] { border-left-color: var(--good); }
+  .host[data-status="warning"] { border-left-color: var(--warning); }
+  .host[data-status="critical"] { border-left-color: var(--critical); }
+  .host-sel { @apply bg-white/5; }
+
+  /* Last-5-seconds strip */
+  .cell { @apply flex flex-col items-center justify-center rounded py-2 text-ink; }
+
+  .ev { @apply border-t border-line pt-2; }
+
+  /* Hover and keyboard help for terms a newcomer may not know */
+  .term { @apply relative cursor-help; border-bottom: 1px dotted var(--ink2); }
+  .term:hover::after, .term:focus::after {
+    content: attr(data-tip); @apply absolute left-0 top-full mt-1 z-20 w-64 rounded-md border border-line p-2 text-xs font-normal text-ink;
+    background: #262626; }
+
+  summary { @apply cursor-pointer text-ink2 min-h-[28px]; }
+  summary:hover { @apply text-ink; }
+  :focus-visible { outline: 2px solid #338ced; outline-offset: 2px; }
+  .skip { @apply absolute left-2 -top-10 z-30 rounded bg-surface px-3 py-2 text-sm border border-line; }
+  .skip:focus { @apply top-2; }
 }

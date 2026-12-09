@@ -112,3 +112,30 @@ Rebuild it after changing classes in the HTML or JS.
 The page backfills from `/api/v1/alerts`, then follows `/ws/events` and reconnects every 2 s if the socket closes. Live and backfilled alerts are merged in time order, a reconnect backfills from 1 s before the last alert (several hosts share a window time), and the page redraws at most once per frame. All alert text is set with `textContent`.
 
 **Checked** in a browser against `--pcap data/raw/demo/demo.pcap` (63 alerts), at narrow and wide widths. In file mode the replay runs flat out, so the tiles read about 100% CPU and 91 µs per packet: those are not edge measurements (task 5.2).
+
+### Redesign for first-time readers (2026-12-09)
+
+The first version showed the data but not the answer. The first thing on screen was CPU and memory, the feed had one row per second (the demo's port scan filled 63 rows), and every label was a symbol or a code (P(attack), S(t), θ, sub-bin CV, VOLUMETRIC_DOS). The page was rebuilt so it answers four questions, in reading order. Chart rules: the dataviz skill. General UI rules (plain words, focus, tap size): the tasteskill plugin. Its marketing-page structure does not fit a console and was not used.
+
+1. **"Are we under attack?"** A status banner with an icon, a word and a colour: "Under attack: port scan on 10.10.0.10 · Going on for 19 s", "Watching: unusual traffic to …", or "All clear: no attack right now · last attack ended 64 s ago". It is an `aria-live` region, and a key under it explains the three states.
+2. **"Which machines?"** One card per machine with its state and current threat.
+3. **"What happened?"** Per-second alerts are grouped into **attacks**: a run for one machine from its first WARNING/INCIDENT window to the LEGITIMATE clear event, or 30 s of silence. The demo's 63 alerts become 2 attacks. Each row shows the threat in words (code underneath), start, duration, status, worst level and busiest sender.
+4. **"Why was it flagged?"**
+   - **What this attack is:** two plain sentences per class.
+   - **Threat level over time:** S(t) over shaded Normal / Warning / Attack zones, named on the y-axis.
+   - **Last 5 seconds:** five cells, each showing that second's attack chance.
+   - **Evidence:** only the 2–3 features that define the class, each with its normal range and an "above normal" flag, e.g. "759 different ports contacted (normal: up to 23)". Normal ranges are the 5th–95th percentiles of the 387,249 benign *training* windows, edge view (`python -m src.dashboard.normal_ranges` → `static/normal.json`).
+   - **A sentence on model confidence.**
+   - **Collapsed:** all evidence values, every second of the attack, and the model internals (fuzzy suspicion, prototype check, score and thresholds), each explained.
+   - **Ended attacks show their peak, not their last second,** which is the wind-down: the model's confidence and the last-5 cells at the peak of S(t), and each evidence feature's highest value in any one second.
+5. **"Is the sensor OK?"** A one-line strip ("Sensor healthy · 20 µs per packet · 0% lost · …"). It names any value over its target and expands to the old tiles.
+
+**What the data can't say.** `top_sources` ranks (source, port) pairs by packets, so the page says "busiest senders", not "attackers". A port scanner that sends one packet to each of many ports ranks low: in the demo the scanner, 10.10.0.31, has 1% and the web clients 99%. Attributing the attack to a source would need a change to the detector; it is left as future work.
+
+**Checked.**
+- **Browser:** the full demo capture, and a cut of it that ends mid-attack (to see the ongoing state), at 1440×900 and 390×844 with no sideways scroll.
+- **Keyboard:** Enter selects a row and moves `aria-selected`.
+- **Colour:** the dataviz palette validator. Status colours are the skill's fixed dark-mode set and clear 3:1 as marks; text stays in the text inks.
+- **Not checked:** the term tooltips on keyboard focus (the browser pane had no window focus); screen-reader output.
+
+`/api/v1/health` now also returns the protected prefixes, so the banner can name what is watched before any alert arrives.

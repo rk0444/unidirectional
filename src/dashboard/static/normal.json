@@ -1,0 +1,53 @@
+{
+ "source": "5th-95th percentile of 387,249 benign training windows, edge view",
+ "ranges": {
+  "pkt_count": [
+   1.0,
+   213.0
+  ],
+  "h_5tuple_norm": [
+   0.0,
+   1.0
+  ],
+  "distinct_src_ports": [
+   1.0,
+   10.0
+  ],
+  "distinct_dst_ports": [
+   1.0,
+   23.0
+  ],
+  "small_psh_ratio": [
+   0.0,
+   0.5
+  ],
+  "subbin_cv": [
+   0.712,
+   3.0
+  ],
+  "iat_std_ms": [
+   0.0,
+   183.449
+  ],
+  "cnt_syn": [
+   0.0,
+   4.0
+  ],
+  "cnt_ack": [
+   0.0,
+   179.0
+  ],
+  "cnt_fin": [
+   0.0,
+   5.0
+  ],
+  "cnt_rst": [
+   0.0,
+   1.0
+  ],
+  "cnt_psh": [
+   0.0,
+   34.0
+  ]
+ }
+}

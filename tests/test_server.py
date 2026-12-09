@@ -27,7 +27,7 @@ def test_alerts_reach_websocket_and_rest(tmp_path):
             w.writepkt(buf, ts)
     go = threading.Event()
     det = Detector(Stub(), protected(["10.10.0.0/24"]), None)
-    app = create_app(det, lambda: (go.wait(10), run(det, pcap=str(path))))
+    app = create_app(det, lambda: (go.wait(10), run(det, pcap=str(path))), ["10.10.0.0/24"])
     port = free_port()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     threading.Thread(target=server.run, daemon=True).start()
@@ -38,7 +38,8 @@ def test_alerts_reach_websocket_and_rest(tmp_path):
         time.sleep(0.05)
     get = lambda p: json.load(urllib.request.urlopen(base + p, timeout=5))
     try:
-        assert get("/api/v1/health")["status"] == "ok"
+        h = get("/api/v1/health")
+        assert h["status"] == "ok" and h["protected"] == ["10.10.0.0/24"]
         with connect(f"ws://127.0.0.1:{port}/ws/events", open_timeout=5) as ws:
             for _ in range(100):                     # the hub registers the client after the handshake
                 if app.state.hub.clients:
@@ -54,7 +55,7 @@ def test_alerts_reach_websocket_and_rest(tmp_path):
         assert [a["event_id"] for a in rest] == [a["event_id"] for a in alerts]
         assert get("/api/v1/alerts?since=" + alerts[1]["timestamp_iso"])[0]["event_id"] == alerts[2]["event_id"]
         assert "drop_rate" in get("/api/v1/telemetry")
-        for path in ("/", "/app.js", "/app.css", "/vendor/chart.umd.min.js"):     # task 5.1 dashboard assets
+        for path in ("/", "/app.js", "/app.css", "/normal.json", "/vendor/chart.umd.min.js"):     # task 5.1 dashboard assets
             assert urllib.request.urlopen(base + path, timeout=5).status == 200
     finally:
         server.should_exit = True

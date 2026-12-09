@@ -119,11 +119,13 @@ A FastAPI server in the same process as the detector serves:
 - a WebSocket event stream and REST endpoints for alerts, telemetry and health;
 - a page built with vanilla JavaScript, Chart.js and pre-built Tailwind. Nothing is loaded from a CDN.
 
-The page has four parts:
-- **Incident feed:** time, host, top sources, class, severity, P(attack).
-- **Buffer panel:** the last 5 P values, S(t) against the thresholds, state, s_fuzzy, whether the prototype step was used.
-- **Evidence time series** for the selected host.
-- **Telemetry gauges:** CPU, RSS, µs per packet, ms per window, drop rate.
+The page is written for someone seeing it for the first time, and answers four questions in order (`reports/live-pipeline.md`, "Redesign"):
+- **Are we under attack?** A status banner in plain words, with icon and colour.
+- **Which machines?** One card per machine, showing its state.
+- **What happened?** Per-second alerts grouped into attacks: threat in words, start, duration, worst level.
+- **Why was it flagged?** A plain explanation of the threat; the threat level over Normal / Warning / Attack zones; the last 5 seconds; and only the evidence features that define the class, each against its normal range from benign training windows.
+
+The buffer internals (S(t), s_fuzzy, the prototype step) and the sensor telemetry (CPU, RSS, µs per packet, ms per window, drop rate) are one click away.
 
 ---
 
