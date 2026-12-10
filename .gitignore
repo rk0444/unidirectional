@@ -31,3 +31,6 @@ Thumbs.db
 
 # Build tools (Tailwind standalone CLI, task 5.1)
 tools/
+
+# Brainstorming companion scratch files
+.superpowers/
