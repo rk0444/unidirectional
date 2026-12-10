@@ -144,3 +144,32 @@ The first version showed the data but not the answer. The first thing on screen 
 - **Not checked:** the term tooltips on keyboard focus (the browser pane had no window focus); screen-reader output.
 
 `/api/v1/health` now also returns the protected prefixes, so the banner can name what is watched before any alert arrives.
+
+### Console restyle (2026-12-10)
+The 2026-12-09 page read clearly but looked plain. It is now laid out as an analyst console (design: `docs/superpowers/specs/2026-12-10-dashboard-console-design.md`):
+- an icon rail and a top bar with the live status and the protected network;
+- a headline row: a status card in plain words, active attacks, machines hit out of those watched, packets per second and packets lost;
+- the attack table with severity chips and the threat-level chart under it, and the detail panel with this attack's evidence against the normal range as bars.
+
+The stack is unchanged (vanilla ES6, Chart.js, pre-built Tailwind). A React rebuild like ThreatLens was considered and rejected: it adds about 160 npm packages to a security sensor's console and breaks the stack rule, with nothing extra on screen. IBM Plex Sans and Mono (SIL OFL 1.1) are served from `static/fonts/`, so nothing loads from the internet. A test keeps every id the script looks up present in the page.
+
+**Palette (Midnight cyan).** Contrast is measured against page `#070D1A`, surface `#0D162A` and raised `#13203A`:
+
+| Use | Colour | Contrast, lowest |
+| :--- | :--- | ---: |
+| Text | `#E4ECF7` | 13.6:1 |
+| Secondary text | `#9DB0CC` | 7.3:1 |
+| Muted text | `#7A8DAB` | 4.8:1 |
+| Accent and data series | `#22D3EE` | 9.0:1 |
+| Critical | `#FF4D6D` | 5.0:1 |
+| High | `#FF9333` | 7.3:1 |
+| Warning | `#FDE047` | 12.3:1 |
+| Good | `#2ECC71` | 7.7:1 |
+
+The dataviz validator, run on the four status colours against the surface, passes colour-blind separation (worst adjacent ΔE 11.2, deutan) and the normal-vision floor (worst 16.7). Its lightness-band check fails, but that check is for categorical series, not status colours. The first warning/high pair (`#FBBF24`/`#FF9F43`) failed the normal-vision floor at ΔE 8.4, so both were replaced. Every status colour comes with a symbol and a word.
+
+**Checked in the browser:**
+- the mid-attack capture ("Under attack: port scan on 10.10.0.10", likely from 10.10.0.31) and the full demo ("All clear", two scans, both from 10.10.0.31), at 1440, 1024 and 390 px;
+- no sideways scroll at 390 px, and no console errors;
+- both fonts load;
+- with the server stopped, the pill reads "Reconnecting…" and packets/s shows "–".

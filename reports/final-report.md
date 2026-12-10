@@ -120,12 +120,14 @@ A FastAPI server in the same process as the detector serves:
 - a page built with vanilla JavaScript, Chart.js and pre-built Tailwind. Nothing is loaded from a CDN.
 
 The page is written for someone seeing it for the first time, and answers four questions in order (`reports/live-pipeline.md`, "Redesign"):
-- **Are we under attack?** A status banner in plain words, with icon and colour.
+- **Are we under attack?** A status card in plain words, with icon and colour, at the head of a row of headline numbers (active attacks, machines hit, packets per second, packets lost).
 - **Which machines?** One card per machine, showing its state.
 - **What happened?** Per-second alerts grouped into attacks: threat in words, start, duration, worst level.
 - **Why was it flagged?** A plain explanation of the threat; the threat level over Normal / Warning / Attack zones; the last 5 seconds; and only the evidence features that define the class, each against its normal range from benign training windows.
 
 Each attack names its likely source: per window, sources are ranked by the predicted class's own signature (distinct ports for a scan, connections for slow HTTP and brute force, packets for floods), because ranking by packets hides a scanner. The buffer internals (S(t), s_fuzzy, the prototype step) and the sensor telemetry (CPU, RSS, µs per packet, ms per window, drop rate) are one click away.
+
+The page is laid out as an analyst console in a dark navy and cyan palette, with the IBM Plex fonts served locally. Every text and status colour was checked for contrast (≥ 4.8:1) and colour-blind separation (`reports/live-pipeline.md`, "Console restyle").
 
 ---
 
