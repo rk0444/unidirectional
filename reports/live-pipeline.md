@@ -83,6 +83,14 @@ RoQ-testbed benign windows reach s_fuzzy ≥ 0.6 in 99–100% of seconds. So the
 | RSS | 219 MB |
 | CPU | median 4% of a core at about 550 packets/s |
 
+**Watching it live (2026-12-10).** The detector now also joins a second, ordinary network with the dashboard published at 127.0.0.1:8080. Its interfaces are named (`cap0` for capture, `ui0` for the dashboard), so the second network cannot change which one it captures on. Rerun with the rebuilt `ids-edge` image and the browser watching:
+- 100,810 packets captured, 0 dropped;
+- two port-scan incidents (29 s and 32 s), both attributed to 10.10.0.31; the UDP scan was not flagged, as above;
+- the page ended on "All clear";
+- 108 MB RSS, 27 µs per packet, 4% of a core.
+
+The steps for an audience are in `docs/demo-script.md`.
+
 **Problems found and fixed while building the demo:**
 - **Frames dropped by Docker.** Docker drops frames on an internal network whose source address is outside the network's subnet. The demo network now uses the capture's subnet, 10.10.0.0/24. The first run delivered 16 of about 28,000 frames.
 - **Thread-pool overhead.** FRE's forest predicted with `n_jobs=-1`, which starts a thread pool for every few-row batch. Both models now run with `n_jobs=1`: inference fell from a median of 50 ms to 15.6 ms, and per-packet cost from 111 to 56 µs.

@@ -86,6 +86,13 @@ docker compose -f docker-compose.demo.yml down -t 2
 python testbed/demo/report.py data/raw/demo/demo-events.jsonl
 ```
 
+**Watching it live** (the judges' demo, `docs/demo-script.md`): the detector also joins a second, ordinary network that only it is on, so the dashboard is published at http://127.0.0.1:8080. Its interfaces are named, so it always captures on `cap0` (the internal network) and never on the dashboard's `ui0`. Start the detector, open the page, then start the replay:
+```
+docker compose -f docker-compose.demo.yml up -d detector
+docker compose -f docker-compose.demo.yml up -d replay          # again later: add --force-recreate
+docker compose -f docker-compose.demo.yml down -t 2
+```
+
 ## Edge throughput benchmark (task 5.2)
 
 The detector and server run capped like the edge box (1 CPU, 512 MB, no swap) and capture the demo slice, which `tcpreplay` replays at rising `--pps` rates for about 30 s each. A probe logs `/api/v1/health` and `/api/v1/telemetry` every second. Nothing leaves the `internal: true` network. Needs the `ids-edge` and `roq-testbed` images, the demo slice in `data/raw/demo/demo.pcap`, and the exported models (`python -m src.models.edge`).

@@ -127,7 +127,7 @@ python -m src.engine.detector --pcap <file.pcap> --protect 10.10.0.0/24
 
 `--view roqedge` (the default) uses the models trained for a sensor in front of the hosts; `--view roq` uses the models trained for a sensor on the host's own link.
 
-**End-to-end demo and throughput benchmark:** `tcpreplay` into an internal Docker network, captured live by the capped runtime image. Steps are in [`testbed/README.md`](testbed/README.md).
+**End-to-end demo and throughput benchmark:** `tcpreplay` into an internal Docker network, captured live by the capped runtime image. Steps are in [`testbed/README.md`](testbed/README.md). To show it live to an audience, with the dashboard at http://127.0.0.1:8080, follow [`docs/demo-script.md`](docs/demo-script.md).
 
 **Edge benchmark**, one model per process in the capped container:
 

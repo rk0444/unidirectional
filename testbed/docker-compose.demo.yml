@@ -7,15 +7,21 @@ networks:
   demo:
     internal: true
     ipam: {config: [{subnet: 10.10.0.0/24}]}
+  # The dashboard's own network, joined only by the detector, so a browser on this computer can watch the
+  # demo live (127.0.0.1 only). Replayed and attack traffic stays on the internal network above.
+  ui: {}
 services:
   detector:
     image: ids-edge
-    command: ["python-capture", "-m", "src.dashboard.server", "--iface", "eth0",
+    command: ["python-capture", "-m", "src.dashboard.server", "--iface", "cap0",
               "--protect", "10.10.0.10/32", "--host", "0.0.0.0"]
     cap_drop: [ALL]
     cap_add: [NET_RAW, NET_ADMIN]
     volumes: ["../models:/app/models:ro"]
-    networks: [demo]
+    networks:
+      demo: {interface_name: cap0}     # named, so capture never lands on the dashboard network
+      ui: {interface_name: ui0}
+    ports: ["127.0.0.1:8080:8000"]     # live dashboard: http://127.0.0.1:8080
   client:
     image: ids-edge
     command: ["python", "/demo/ws_client.py", "ws://detector:8000/ws/events", "/out/demo-events.jsonl", "${DEMO_S:-240}"]
