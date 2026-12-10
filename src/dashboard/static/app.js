@@ -3,8 +3,9 @@
 // first WARNING/INCIDENT window to the LEGITIMATE clear event (or GAP_S of silence).
 // All page text is set with textContent: alert fields come from the network.
 const MAX_FEED = 2000, GAP_S = 30;
-const SERIES = "#338ced";                                     // the one data hue (validated dark categorical #1)
-const STATUS = { good: "#0aac23", warning: "#fbb315", serious: "#f18a59", critical: "#dc3c3d", neutral: "#9c9c9c" };
+// Midnight cyan palette: same values as the tokens in src/dashboard/input.css
+const SERIES = "#22D3EE", SURFACE = "#0D162A", INK3 = "#7A8DAB", LINE = "#1E2C48";   // the one data hue is the accent
+const STATUS = { good: "#2ECC71", warning: "#FDE047", serious: "#FF9333", critical: "#FF4D6D", neutral: "#9DB0CC" };
 
 // Plain words for every code the payload carries.
 const STATE = {
@@ -12,8 +13,8 @@ const STATE = {
   WARNING: { word: "Watching", status: "warning", icon: "warn", key: "unusual, possibly a one-off spike" },
   INCIDENT: { word: "Under attack", status: "critical", icon: "stop", key: "sustained attack, 3 s or more" },
 };
-const SEV = { CRITICAL: ["Critical", "critical", 4], HIGH: ["High", "serious", 3], MEDIUM: ["Medium", "warning", 2],
-  LOW: ["Low", "neutral", 1], INFO: ["Cleared", "good", 0] };
+const SEV = { CRITICAL: ["Critical", "critical", 4, "▲"], HIGH: ["High", "serious", 3, "▲"], MEDIUM: ["Medium", "warning", 2, "●"],
+  LOW: ["Low", "neutral", 1, "●"], INFO: ["Cleared", "good", 0, "✓"] };
 const THREAT = {
   PORTSCAN: { name: "Port scan", ev: ["distinct_dst_ports", "cnt_syn", "cnt_rst"],
     what: "One machine is knocking on many doors (ports) of this host to find a service it can break into. It is often the first step of a bigger attack." },
@@ -75,6 +76,20 @@ function badge(text, status, ic) {             // dot (or icon) + word: status c
   b.append(el("span", null, text));
   return b;
 }
+function chip(text, status, symbol) {         // tinted chip: coloured symbol + word, never colour alone
+  const c = el("span", `chip chip-${status}`);
+  if (symbol) { const g = el("span", null, symbol); g.setAttribute("aria-hidden", "true"); c.append(g); }
+  c.append(el("span", null, text));
+  return c;
+}
+const sevChip = (sv) => chip(SEV[sv][0], SEV[sv][1], SEV[sv][3]);
+// Hosts a list of IPv4 prefixes covers: /31 and /32 count every address, wider ones drop network and broadcast.
+function hostsWatched(prefixes) {
+  return prefixes.reduce((n, p) => { const len = +(p.split("/")[1] ?? 32); return n + (len >= 31 ? 2 ** (32 - len) : 2 ** (32 - len) - 2); }, 0);
+}
+console.assert(hostsWatched(["10.10.0.0/24"]) === 254);
+console.assert(hostsWatched(["10.10.0.0/24", "192.168.1.0/24"]) === 508);
+console.assert(hostsWatched(["10.10.0.10/32"]) === 1);
 function term(text, tip) {                      // dotted underline + tooltip on hover and keyboard focus
   const t = el("span", "term", text);
   t.tabIndex = 0; t.setAttribute("data-tip", tip); t.setAttribute("aria-label", `${text}: ${tip}`);
@@ -84,12 +99,12 @@ function term(text, tip) {                      // dotted underline + tooltip on
 // ---- state
 const seen = new Set(), feed = [];
 let selected = null, pinned = false, thresholds = { theta_w: 0.4, theta_i: 0.7 }, normal = {}, protectedNets = [], now = "";
-let telemetry = {}, packets = 0;
+let telemetry = {}, packets = 0, rate = null, prevHealth = null;
 
 // ---- charts -----------------------------------------------------------------------------------
-Chart.defaults.color = "#9c9c9c";
-Chart.defaults.borderColor = "#303030";
-Chart.defaults.font.family = "system-ui, -apple-system, Segoe UI, sans-serif";
+Chart.defaults.color = INK3;
+Chart.defaults.borderColor = LINE;
+Chart.defaults.font.family = "'IBM Plex Sans', system-ui, 'Segoe UI', sans-serif";
 Chart.defaults.animation = false;
 Chart.defaults.maintainAspectRatio = false;
 Chart.defaults.plugins.tooltip.mode = "index";
@@ -108,7 +123,7 @@ Chart.register({ id: "zones", beforeDatasetsDraw(c, _, zones) {
     if (bot <= top) continue;
     ctx.fillStyle = z.color + "26";              // ~15% alpha
     ctx.fillRect(a.left, top, a.right - a.left, bot - top);
-    if (z.label) { ctx.fillStyle = z.color; ctx.font = "600 11px system-ui, sans-serif"; ctx.textAlign = "right"; ctx.fillText(z.label, a.right - 4, top + 13); }
+    if (z.label) { ctx.fillStyle = z.color; ctx.font = "600 11px 'IBM Plex Sans', system-ui, sans-serif"; ctx.textAlign = "right"; ctx.fillText(z.label, a.right - 4, top + 13); }
   }
   ctx.restore();
 } });
@@ -175,29 +190,35 @@ function buildAttacks() {                       // feed is oldest -> newest
 }
 
 // ---- panels -------------------------------------------------------------------------------------
-function renderBanner(attacks) {
+function renderKpis(attacks) {
   const live = attacks.filter((a) => a.ongoing);
   const worst = live.find((a) => a.state === "INCIDENT") || live.find((a) => a.state === "WARNING");
   const st = worst ? worst.state : "LEGITIMATE", s = STATE[st];
-  $("banner").dataset.state = s.status;
-  $("banner-icon").replaceChildren(icon(s.icon, STATUS[s.status], 28));
-  const others = new Set(live.map((a) => a.host)).size - 1;
+  $("kpi-card").dataset.state = s.status;
+  $("kpi-status-icon").replaceChildren(icon(s.icon, STATUS[s.status], 22));
+  const hit = new Set(live.map((a) => a.host));
   if (worst) {
-    $("banner-h").textContent = st === "INCIDENT"
-      ? `Under attack: ${lc(threatName(worst.cls))} on ${worst.host}`
-      : `Watching: unusual traffic to ${worst.host}`;
-    $("banner-sub").textContent = (st === "INCIDENT" ? `Going on for ${dur(worst.secs)}` : `Looks like a ${lc(threatName(worst.cls))}, not confirmed yet`)
-      + (worst.suspect ? ` · likely from ${worst.suspect.ip}` : "") + (others > 0 ? ` · ${others} more machine${others > 1 ? "s" : ""} affected` : "");
+    $("kpi-status").textContent = st === "INCIDENT" ? "Under attack" : "Watching";
+    $("kpi-status-sub").textContent = (st === "INCIDENT" ? `${threatName(worst.cls)} on ${worst.host} · ${dur(worst.secs)}`
+      : `Unusual traffic to ${worst.host}, looks like a ${lc(threatName(worst.cls))}`)
+      + (worst.suspect ? ` · likely from ${worst.suspect.ip}` : "") + (hit.size > 1 ? ` · +${hit.size - 1} more machine${hit.size > 2 ? "s" : ""}` : "");
   } else {
-    $("banner-h").textContent = "All clear: no attack right now";
+    $("kpi-status").textContent = "All clear";
     const lastEnd = attacks.length ? attacks[attacks.length - 1] : null;
-    $("banner-sub").textContent = lastEnd && now
-      ? `Last attack (${lc(threatName(lastEnd.cls))} on ${lastEnd.host}) ended ${dur(Math.max(0, sec(now) - sec(lastEnd.cleared || lastEnd.last.window_start_iso)))} ago.`
-      : "Nothing suspicious seen yet. A new attack shows here within a second.";
+    $("kpi-status-sub").textContent = lastEnd && now
+      ? `Last attack (${lc(threatName(lastEnd.cls))} on ${lastEnd.host}) ended ${dur(Math.max(0, sec(now) - sec(lastEnd.cleared || lastEnd.last.window_start_iso)))} ago`
+      : "Nothing suspicious seen yet";
   }
-  const nets = protectedNets.length ? `Protecting ${protectedNets.join(", ")}` : "";
-  $("banner-stats").textContent = [nets, packets ? `${packets.toLocaleString()} packets inspected` : "", attacks.length ? `${attacks.length} attack${attacks.length > 1 ? "s" : ""} so far` : ""]
-    .filter(Boolean).join(" · ");
+  $("kpi-active").textContent = live.length;
+  $("kpi-active-sub").textContent = `${attacks.length} so far`;
+  $("kpi-hit").textContent = hit.size;
+  $("kpi-hit-sub").textContent = protectedNets.length ? `of ${hostsWatched(protectedNets).toLocaleString()} watched` : "";
+  $("kpi-rate").textContent = rate == null ? "–" : Math.round(rate).toLocaleString();
+  $("kpi-rate-sub").textContent = packets ? `${packets.toLocaleString()} inspected` : "";
+  const d = telemetry.drop_rate;
+  $("kpi-lost").textContent = d == null ? "–" : `${(d * 100).toFixed(d ? 2 : 0)}%`;
+  $("kpi-lost-sub").textContent = d == null ? "" : "last second";
+  $("topbar-net").textContent = protectedNets.join(", ");
 }
 
 function renderHosts(attacks) {
@@ -209,8 +230,8 @@ function renderHosts(attacks) {
     b.type = "button"; b.dataset.status = s.status;
     b.setAttribute("aria-label", `${a.host}: ${s.word}. Show its latest attack.`);
     const top = el("div", "flex items-center justify-between gap-2");
-    top.append(el("span", "font-semibold tabular-nums", a.host), badge(s.word, s.status, s.icon));
-    b.append(top, el("div", "text-xs text-ink2 mt-1", a.ongoing
+    top.append(el("span", "font-semibold font-mono", a.host), chip(s.word, s.status, SEV[a.ongoing ? a.peak : "INFO"][3]));
+    b.append(top, el("div", "text-xs text-ink3 mt-1", a.ongoing
       ? `${threatName(a.cls)} · ${dur(a.secs)} so far`
       : `Last: ${lc(threatName(a.cls))}, ended ${now ? dur(Math.max(0, sec(now) - sec(a.cleared || a.last.window_start_iso))) + " ago" : ""}`));
     b.onclick = () => select(a.id, true);
@@ -219,8 +240,8 @@ function renderHosts(attacks) {
   if (!cards.length) {
     const c = el("div", "host"); c.dataset.status = "good";
     const top = el("div", "flex items-center justify-between gap-2");
-    top.append(el("span", "font-semibold", protectedNets.join(", ") || "Protected network"), badge("Normal", "good", "ok"));
-    c.append(top, el("div", "text-xs text-ink2 mt-1", "No machine here has raised an alert."));
+    top.append(el("span", "font-semibold font-mono", protectedNets.join(", ") || "Protected network"), chip("Normal", "good", "✓"));
+    c.append(top, el("div", "text-xs text-ink3 mt-1", "No machine here has raised an alert."));
     cards.push(c);
   }
   $("hosts").replaceChildren(...cards);
@@ -233,12 +254,14 @@ function renderAttacks(attacks) {
     const tr = el("tr", "row" + (a.id === selected ? " row-sel" : ""));
     tr.tabIndex = 0; tr.dataset.id = a.id; tr.setAttribute("aria-selected", a.id === selected);
     tr.onclick = tr.onkeydown = (e) => { if (e.type === "click" || e.key === "Enter" || e.key === " ") { e.preventDefault?.(); select(a.id, true); } };
-    const name = el("td", "td"); name.append(el("div", "font-medium", threatName(a.cls)), el("div", "text-[11px] text-ink2", a.cls));
-    const status = el("td", "td"); status.append(a.ongoing ? badge(STATE[a.state].word, STATE[a.state].status, STATE[a.state].icon) : el("span", "text-ink2", "Ended"));
-    const peak = el("td", "td"); peak.append(badge(SEV[a.peak][0], SEV[a.peak][1]));
+    const name = el("td", "td"); name.append(el("div", "font-semibold" + (a.ongoing ? "" : " text-ink2"), threatName(a.cls)), el("div", "text-[11px] text-ink3 font-mono", a.cls));
+    // Ongoing: worst level so far. Ended: "Ended" with the worst level it reached.
+    const sev = el("td", "td"); sev.append(a.ongoing ? sevChip(a.peak) : chip("Ended", "good", "✓"));
+    if (!a.ongoing) sev.append(el("div", "text-[11px] text-ink3 mt-0.5", `worst: ${SEV[a.peak][0]}`));
     const src = a.suspect ? a.suspect.ip : a.top[0] ? `${a.top[0][0]} (busiest)` : "–";
-    tr.append(name, el("td", "td tabular-nums hidden sm:table-cell", a.host), el("td", "td tabular-nums", hms(a.start)),
-      el("td", "td tabular-nums", dur(a.secs)), status, peak, el("td", "td tabular-nums text-xs hidden md:table-cell", src));
+    const mono = "td font-mono text-xs tabular-nums" + (a.ongoing ? "" : " text-ink2");
+    tr.append(name, el("td", mono + " hidden sm:table-cell", a.host), el("td", mono + " hidden md:table-cell", src),
+      el("td", mono, hms(a.start)), el("td", mono, dur(a.secs)), sev);
     return tr;
   }));
   if (focused) $("attacks").querySelector(`tr[data-id="${CSS.escape(focused)}"]`)?.focus();
@@ -274,13 +297,18 @@ function renderEvidence(atk) {
     const high = r && v > r[1];
     const box = el("div", "ev");
     const line = el("p", "text-sm");
-    line.append(el("span", "text-xl font-semibold tabular-nums mr-1.5", fmt(v, kind)), term(what, tip));
-    const meta = el("p", "text-xs text-ink2 mt-0.5");
+    line.append(el("span", "text-xl font-semibold font-mono tabular-nums mr-1.5", fmt(v, kind)), term(what, tip));
+    const bars = el("div", "grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-2 gap-y-1 mt-1.5 text-[11px] text-ink3");
+    if (r) {                                      // both bars on one scale: this value against the normal top
+      const top = Math.max(v, r[1]) || 1, bar = (w, c) => { const b = el("div", "bar"), f = el("span"); f.style.width = `${Math.max(2, Math.round(100 * w / top))}%`; f.style.background = c; b.append(f); return b; };
+      bars.append(el("span", null, "this"), bar(v, high ? STATUS[SEV[atk.peak][1]] : SERIES), el("span", null, "normal"), bar(r[1], INK3));
+    }
+    const meta = el("p", "text-xs text-ink3 mt-1");
     meta.append(el("span", null, [atk.ongoing ? "this second" : "highest in any one second", r && normalText(k, kind)].filter(Boolean).join(" · ") + " "));
-    if (high) meta.append(badge("above normal", "serious"));
+    if (high) meta.append(chip("above normal", "serious", "▲"));
     const wrap = el("div", "relative h-12 mt-1"), cv = el("canvas");
     cv.setAttribute("role", "img"); cv.setAttribute("aria-label", `${what} per second during this attack`);
-    wrap.append(cv); box.append(line, meta, wrap);
+    wrap.append(cv); box.append(line, bars, meta, wrap);
     sparks.get(k)?.destroy();
     sparks.set(k, new Chart(cv, {
       type: "line",
@@ -297,6 +325,7 @@ function renderEvidence(atk) {
 function renderDetail(attacks) {
   const atk = attacks.find((a) => a.id === selected);
   $("detail").hidden = !atk;
+  $("detail-chip").replaceChildren(...(atk ? [atk.ongoing ? sevChip(atk.peak) : chip("Ended", "good", "✓")] : []));
   if (!atk) { $("detail-h").textContent = attacks.length ? "Select an attack to see the details" : "Details appear here"; $("detail-sub").textContent = ""; return; }
   const a = atk.ongoing ? atk.last : atk.events.reduce((x, y) => (y.aggregated_score > x.aggregated_score ? y : x));
   $("detail-h").textContent = `${threatName(atk.cls)} on ${atk.host}`;
@@ -315,8 +344,8 @@ function renderDetail(attacks) {
   const p = a.decision_buffer_scores;
   $("last5").replaceChildren(...p.map((v, i) => {
     const li = el("li", "cell");
-    li.style.background = `color-mix(in srgb, ${SERIES} ${Math.round(15 + v * 70)}%, #191919)`;
-    li.append(el("span", "text-base font-semibold tabular-nums", pct(v)), el("span", "text-[11px]", i === p.length - 1 ? "now" : `${p.length - 1 - i} s ago`));
+    li.style.background = `color-mix(in srgb, ${SERIES} ${Math.round(10 + v * 45)}%, ${SURFACE})`;
+    li.append(el("span", "text-base font-semibold font-mono tabular-nums", pct(v)), el("span", "text-[11px] text-ink2", i === p.length - 1 ? "now" : `${p.length - 1 - i} s ago`));
     return li;
   }));
 
@@ -328,7 +357,7 @@ function renderDetail(attacks) {
       el("td", "text-xs text-ink2", normalText(k, EVIDENCE[k]?.[2] || "x"))); return tr;
   }));
   $("seconds").replaceChildren(...atk.events.slice().reverse().map((e) => {
-    const tr = el("tr"), lv = el("td", "td"); lv.append(badge(SEV[e.severity][0], SEV[e.severity][1]));
+    const tr = el("tr"), lv = el("td", "td"); lv.append(sevChip(e.severity));
     tr.append(el("td", "td", hms(e.window_start_iso)), el("td", "td", STATE[e.system_state].word), lv,
       el("td", "td text-right", pct(e.p_attack)), el("td", "td text-right", e.aggregated_score.toFixed(2)));
     return tr;
@@ -382,7 +411,7 @@ function render() {
     const attacks = buildAttacks();
     if (selected && !attacks.some((a) => a.id === selected)) selected = null;      // aged out of the feed
     if (!pinned || !selected) selected = (attacks.filter((a) => a.ongoing).pop() || attacks[attacks.length - 1])?.id || null;
-    renderBanner(attacks); renderHosts(attacks); renderAttacks(attacks); renderDetail(attacks);
+    renderKpis(attacks); renderHosts(attacks); renderAttacks(attacks); renderDetail(attacks);
   });
 }
 // Event ids restart with the server, so the key adds the window time.
@@ -416,25 +445,28 @@ async function health() {
     const h = await getJSON("/api/v1/health");
     if (h.thresholds) { thresholds = h.thresholds; setZones(); }
     protectedNets = h.protected || protectedNets;
-    packets = h.packets;
+    // Packets/s from two polls of one server run; "–" after a restart or reconnect, never a negative rate.
+    rate = prevHealth && h.uptime_s > prevHealth.uptime_s && h.packets >= prevHealth.packets
+      ? (h.packets - prevHealth.packets) / (h.uptime_s - prevHealth.uptime_s) : null;
+    prevHealth = h; packets = h.packets;
     if (h.last_window && h.last_window > now) now = h.last_window;
-    if (h.status === "error") { $("banner").dataset.state = "serious"; $("banner-h").textContent = "The detector has stopped"; $("banner-sub").textContent = h.error; return; }
+    if (h.status === "error") { $("kpi-card").dataset.state = "serious"; $("kpi-status").textContent = "Detector stopped"; $("kpi-status-sub").textContent = h.error; return; }
     render();
-  } catch (e) { $("conn").replaceChildren(badge("server unreachable", "critical", "stop")); }
+  } catch (e) { prevHealth = rate = null; render(); $("conn").replaceChildren(chip("server unreachable", "critical", "■")); }
 }
 
 function connect() {
   const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/events`);
-  ws.onopen = () => { $("conn").replaceChildren(badge("live", "good")); backfill().catch(console.error); };
+  ws.onopen = () => { $("conn").replaceChildren(chip("Live", "good", "●")); backfill().catch(console.error); };
   ws.onmessage = (m) => {
     const msg = JSON.parse(m.data);
     if (msg.type === "alert") add(msg.data);
     else if (msg.type === "telemetry") {
-      telemetry = msg.data; renderSensor();
+      telemetry = msg.data; renderSensor(); render();
       if (msg.data.window_start_iso > now) { now = msg.data.window_start_iso; render(); }
     }
   };
-  ws.onclose = () => { $("conn").replaceChildren(badge("reconnecting…", "warning", "warn")); setTimeout(connect, 2000); };
+  ws.onclose = () => { prevHealth = rate = null; render(); $("conn").replaceChildren(chip("Reconnecting…", "warning", "●")); setTimeout(connect, 2000); };
 }
 
 renderKey(); renderSensor(); render();

@@ -31,49 +31,75 @@
 }
 
 @layer components {
-  .card { @apply rounded-lg bg-surface p-4 border border-line; }
-  .section-h { @apply text-sm font-semibold mb-2; }
-  .chart-h { @apply text-xs text-ink2 mb-1; }
-  .th { @apply px-2 py-1.5 font-medium text-xs border-b border-line; }
-  .td { @apply px-2 py-1.5 border-b border-line align-top; }
-  .pill { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs border border-line; }
-  .tile { @apply rounded-lg bg-surface border border-line p-3; }
-  .row { @apply cursor-pointer hover:bg-white/5 focus-visible:bg-white/5; }
-  .row-sel { @apply bg-white/10; box-shadow: inset 3px 0 0 #338ced; }
-  .sub-h { @apply text-sm font-semibold mb-0.5; }
-  .hint { @apply text-xs text-ink2 mb-1.5; }
+  /* Console shell: icon rail (a top strip below md), top bar, panels */
+  .rail { @apply flex md:flex-col items-center gap-1 md:gap-2 px-3 md:px-0 py-1.5 md:py-3 bg-surface border-b md:border-b-0 md:border-r border-line
+          md:sticky md:top-0 md:h-screen; }
+  .rail-logo { @apply flex items-center justify-center w-8 h-8 mr-2 md:mr-0 md:mb-2 rounded-md text-accent; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .rail a { @apply flex items-center justify-center w-11 h-11 rounded-md text-ink3 transition-colors hover:text-ink hover:bg-raised; }
+  .rail a[aria-current="true"] { @apply text-accent; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .topbar { @apply flex flex-wrap items-center gap-x-3 gap-y-1 px-4 lg:px-5 py-2.5 border-b border-line bg-surface; }
 
-  /* Status banner: the state's colour on the left edge and as a tint, plus its icon and words */
-  .banner { @apply flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border border-line p-4 sm:p-5; border-left-width: 6px; }
-  .banner[data-state="good"] { border-left-color: var(--good); background: color-mix(in srgb, var(--good) 8%, var(--surface)); }
-  .banner[data-state="warning"] { border-left-color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, var(--surface)); }
-  .banner[data-state="critical"] { border-left-color: var(--critical); background: color-mix(in srgb, var(--critical) 14%, var(--surface)); }
-  .banner[data-state="serious"] { border-left-color: var(--serious); background: color-mix(in srgb, var(--serious) 12%, var(--surface)); }
-  .banner[data-state="unknown"] { background: var(--surface); }
-  .banner-icon { @apply shrink-0 flex items-center justify-center w-11 h-11 rounded-full; background: var(--page); }
+  .panel { @apply rounded-md bg-surface border border-line; }
+  .ph { @apply flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-line; }
+  .ph h2 { @apply text-[13px] font-semibold; }
+  .lbl { @apply text-[11px] font-medium uppercase tracking-[0.06em] text-ink3; }
+  .hint { @apply text-xs text-ink3 mb-1.5; }
+
+  /* Headline numbers */
+  .kpi { @apply flex flex-col px-3.5 py-3 min-w-0; }
+  .kpi-v { @apply text-2xl leading-8 font-semibold tabular-nums font-mono; }
+  .kpi-sub { @apply text-xs text-ink3; }
+  .kpi-status-v { @apply font-sans text-xl leading-7 truncate; }
+  .kpi-status[data-state="good"] { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--good) 9%, var(--surface)), var(--surface)); }
+  .kpi-status[data-state="warning"] { border-color: color-mix(in srgb, var(--warning) 45%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--warning) 10%, var(--surface)), var(--surface)); }
+  .kpi-status[data-state="serious"] { border-color: color-mix(in srgb, var(--serious) 50%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--serious) 12%, var(--surface)), var(--surface)); }
+  .kpi-status[data-state="critical"] { border-color: color-mix(in srgb, var(--critical) 55%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--critical) 14%, var(--surface)), var(--surface)); }
+
+  /* Tables */
+  .th { @apply px-3 py-2 text-left text-[11px] font-medium uppercase tracking-[0.05em] text-ink3 border-b border-line; }
+  .td { @apply px-3 py-2 border-b border-line align-top; }
+  .row { @apply cursor-pointer transition-colors hover:bg-raised focus-visible:bg-raised; }
+  .row-sel > td { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+  .row-sel > td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+
+  /* Severity and status chips: tinted ground, coloured symbol and word */
+  .chip { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded px-2 py-px text-[11px] font-semibold tracking-[0.02em]; }
+
+  .pill { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs border border-line bg-page; }
+  .tile { @apply rounded-md bg-raised border border-line p-3; }
 
   /* Machine cards */
-  .host { @apply block w-full text-left rounded-lg bg-surface border border-line p-3 min-h-[44px]; border-left-width: 4px; }
-  button.host { @apply cursor-pointer transition-colors hover:bg-white/5; }
+  .host { @apply block w-full text-left rounded-md bg-raised border border-line p-3 min-h-[44px]; border-left-width: 3px; }
+  button.host { @apply cursor-pointer transition-colors hover:border-ink3; }
   .host[data-status="good"] { border-left-color: var(--good); }
   .host[data-status="warning"] { border-left-color: var(--warning); }
   .host[data-status="critical"] { border-left-color: var(--critical); }
-  .host-sel { @apply bg-white/5; }
+  .host-sel { box-shadow: 0 0 0 1px var(--accent); }
+
+  /* Evidence bars: this attack's value against the normal p95 */
+  .bar { @apply relative h-1.5 rounded-full bg-raised overflow-hidden; }
+  .bar > span { @apply absolute inset-y-0 left-0 rounded-full; }
 
   /* Last-5-seconds strip */
   .cell { @apply flex flex-col items-center justify-center rounded py-2 text-ink; }
 
-  .ev { @apply border-t border-line pt-2; }
+  .ev { @apply border-t border-line pt-2 first:border-t-0 first:pt-0; }
 
   /* Hover and keyboard help for terms a newcomer may not know */
-  .term { @apply relative cursor-help; border-bottom: 1px dotted var(--ink2); }
+  .term { @apply relative cursor-help; border-bottom: 1px dotted var(--ink3); }
   .term:hover::after, .term:focus::after {
-    content: attr(data-tip); @apply absolute left-0 top-full mt-1 z-20 w-64 rounded-md border border-line p-2 text-xs font-normal text-ink;
-    background: #262626; }
+    content: attr(data-tip); @apply absolute left-0 top-full mt-1 z-20 w-64 rounded-md border border-line p-2 text-xs font-normal text-ink bg-raised shadow-lg; }
 
-  summary { @apply cursor-pointer text-ink2 min-h-[28px]; }
+  summary { @apply cursor-pointer text-ink2 min-h-[28px] leading-7; }
   summary:hover { @apply text-ink; }
-  :focus-visible { outline: 2px solid #338ced; outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .skip { @apply absolute left-2 -top-10 z-30 rounded bg-surface px-3 py-2 text-sm border border-line; }
   .skip:focus { @apply top-2; }
 }
+
+/* Outside @layer so Tailwind keeps them: app.js builds these names as chip-${status} */
+.chip-critical { color: var(--critical); background: color-mix(in srgb, var(--critical) 14%, transparent); }
+.chip-serious { color: var(--serious); background: color-mix(in srgb, var(--serious) 14%, transparent); }
+.chip-warning { color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); }
+.chip-good { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.chip-neutral { color: var(--ink2); background: var(--raised); }
