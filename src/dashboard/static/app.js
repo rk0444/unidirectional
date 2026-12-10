@@ -49,7 +49,9 @@ const TILES = [["CPU", "cpu_pct_of_core", "% of one core", null, 0], ["Memory", 
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const hms = (iso) => iso.slice(11, 19);
+// Alerts carry UTC (Design Spec §7.3); the page shows the viewer's local time and names the zone.
+const hms = (iso) => new Date(iso).toLocaleTimeString("en-GB", { hour12: false });
+const TZ = new Intl.DateTimeFormat("en-GB", { timeZoneName: "short" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value || "local time";
 const sec = (iso) => Date.parse(iso) / 1000;
 const pct = (p) => `${Math.round(p * 100)}%`;
 const dur = (s) => (s < 90 ? `${Math.max(1, Math.round(s))} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`);
@@ -340,7 +342,7 @@ function renderDetail(attacks) {
     $("detail-h").textContent = attacks.length ? "Select an attack to see the details" : "Details appear here"; $("detail-sub").textContent = ""; return; }
   const a = atk.ongoing ? atk.last : atk.events.reduce((x, y) => (y.aggregated_score > x.aggregated_score ? y : x));
   $("detail-h").textContent = `${threatName(atk.cls)} on ${atk.host}`;
-  $("detail-sub").textContent = `${atk.ongoing ? "Ongoing" : "Ended"} · started ${hms(atk.start)} UTC · ${atk.ongoing ? "so far " : "lasted "}${dur(atk.secs)} · worst level ${SEV[atk.peak][0]}`;
+  $("detail-sub").textContent = `${atk.ongoing ? "Ongoing" : "Ended"} · started ${hms(atk.start)} ${TZ} · ${atk.ongoing ? "so far " : "lasted "}${dur(atk.secs)} · worst level ${SEV[atk.peak][0]}`;
   const also = Object.keys(atk.classes).filter((c) => c !== atk.cls).map((c) => lc(threatName(c)));
   $("explain").textContent = (THREAT[atk.cls]?.what || "") + (also.length ? ` Some seconds also looked like: ${also.join(", ")}.` : "");
   $("sources").replaceChildren(...sourceText(atk));
@@ -491,6 +493,7 @@ for (const a of document.querySelectorAll(".rail a"))
 // 6: Chart.js reads its font when it draws: redraw once the web fonts have arrived
 document.fonts?.ready.then(() => { level.update(); sparks.forEach((c) => c.update()); });
 
+$("tz-note").textContent = `newest first · times in ${TZ} · select a row for details`;
 renderKey(); renderSensor(); render();
 getJSON("normal.json").then((n) => { normal = n.ranges; render(); }).catch(() => {});
 getJSON("/api/v1/telemetry").then((t) => { telemetry = t; renderSensor(); }).catch(() => {});
