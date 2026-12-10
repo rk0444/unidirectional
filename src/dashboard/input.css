@@ -89,6 +89,9 @@
   .term { @apply relative cursor-help; border-bottom: 1px dotted var(--ink3); }
   .term:hover::after, .term:focus::after {
     content: attr(data-tip); @apply absolute left-0 top-full mt-1 z-20 w-64 rounded-md border border-line p-2 text-xs font-normal text-ink bg-raised shadow-lg; }
+  @media (max-width: 639px) {   /* a 16 rem tooltip anchored to a term can run off a phone screen: pin it to the bottom */
+    .term:hover::after, .term:focus::after { @apply fixed left-4 right-4 bottom-4 top-auto w-auto mt-0; }
+  }
 
   summary { @apply cursor-pointer text-ink2 min-h-[28px] leading-7; }
   summary:hover { @apply text-ink; }

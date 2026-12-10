@@ -83,13 +83,6 @@ function chip(text, status, symbol) {         // tinted chip: coloured symbol + 
   return c;
 }
 const sevChip = (sv) => chip(SEV[sv][0], SEV[sv][1], SEV[sv][3]);
-// Hosts a list of IPv4 prefixes covers: /31 and /32 count every address, wider ones drop network and broadcast.
-function hostsWatched(prefixes) {
-  return prefixes.reduce((n, p) => { const len = +(p.split("/")[1] ?? 32); return n + (len >= 31 ? 2 ** (32 - len) : 2 ** (32 - len) - 2); }, 0);
-}
-console.assert(hostsWatched(["10.10.0.0/24"]) === 254);
-console.assert(hostsWatched(["10.10.0.0/24", "192.168.1.0/24"]) === 508);
-console.assert(hostsWatched(["10.10.0.10/32"]) === 1);
 function term(text, tip) {                      // dotted underline + tooltip on hover and keyboard focus
   const t = el("span", "term", text);
   t.tabIndex = 0; t.setAttribute("data-tip", tip); t.setAttribute("aria-label", `${text}: ${tip}`);
@@ -99,7 +92,7 @@ function term(text, tip) {                      // dotted underline + tooltip on
 // ---- state
 const seen = new Set(), feed = [];
 let selected = null, pinned = false, thresholds = { theta_w: 0.4, theta_i: 0.7 }, normal = {}, protectedNets = [], now = "";
-let telemetry = {}, packets = 0, rate = null, prevHealth = null, online = null;   // online: null before first contact
+let telemetry = {}, packets = 0, rate = null, prevHealth = null, online = null, watched = 0, detError = "";   // online: null before first contact
 
 // ---- charts -----------------------------------------------------------------------------------
 Chart.defaults.color = INK3;
@@ -191,6 +184,13 @@ function buildAttacks() {                       // feed is oldest -> newest
 
 // ---- panels -------------------------------------------------------------------------------------
 function renderKpis(attacks) {
+  if (detError) {
+    $("kpi-card").dataset.state = "serious";
+    $("kpi-status-icon").replaceChildren(icon("warn", STATUS.serious, 22));
+    $("kpi-status").textContent = "Detector stopped"; $("kpi-status-sub").textContent = detError;
+    announce(`Detector stopped: ${detError}`);
+    return;
+  }
   if (!online) {                                  // never claim "All clear" without a sensor to vouch for it
     $("kpi-card").dataset.state = "unknown";
     $("kpi-status-icon").replaceChildren(icon("idle", STATUS.neutral, 22));
@@ -222,9 +222,9 @@ function renderKpis(attacks) {
   $("kpi-active").textContent = live.length;
   $("kpi-active-sub").textContent = `${attacks.length} so far`;
   $("kpi-hit").textContent = hit.size;
-  $("kpi-hit-sub").textContent = protectedNets.length ? `of ${hostsWatched(protectedNets).toLocaleString()} watched` : "";
+  $("kpi-hit-sub").textContent = watched ? `of ${watched.toLocaleString(undefined, watched > 1e6 ? { notation: "compact" } : {})} watched` : "";
   $("kpi-rate").textContent = rate == null ? "–" : Math.round(rate).toLocaleString();
-  $("kpi-rate-sub").textContent = packets ? `${packets.toLocaleString()} inspected` : "";
+  $("kpi-rate-sub").textContent = `${packets.toLocaleString()} inspected` + (rate == null ? " · measuring…" : "");
   $("topbar-net").textContent = protectedNets.join(", ");
 }
 
@@ -264,7 +264,7 @@ function renderAttacks(attacks) {
     tr.onclick = tr.onkeydown = (e) => { if (e.type === "click" || e.key === "Enter" || e.key === " ") { e.preventDefault?.(); select(a.id, true); } };
     const name = el("td", "td"); name.append(el("div", "font-semibold" + (a.ongoing ? "" : " text-ink2"), threatName(a.cls)), el("div", "text-[11px] text-ink3 font-mono", a.cls));
     // Ongoing: worst level so far. Ended: "Ended" with the worst level it reached.
-    const sev = el("td", "td"); sev.append(a.ongoing ? sevChip(a.peak) : chip("Ended", "good", "✓"));
+    const sev = el("td", "td"); sev.append(a.ongoing ? sevChip(a.peak) : chip("Ended", "neutral", "■"));
     if (!a.ongoing) sev.append(el("div", "text-[11px] text-ink3 mt-0.5", `worst: ${SEV[a.peak][0]}`));
     const src = a.suspect ? a.suspect.ip : a.top[0] ? `${a.top[0][0]} (busiest)` : "–";
     const mono = "td font-mono text-xs tabular-nums" + (a.ongoing ? "" : " text-ink2");
@@ -333,8 +333,8 @@ function renderEvidence(atk) {
 function renderDetail(attacks) {
   const atk = attacks.find((a) => a.id === selected);
   $("detail").hidden = !atk;
-  $("detail-chip").replaceChildren(...(atk ? [atk.ongoing ? sevChip(atk.peak) : chip("Ended", "good", "✓")] : []));
-  $("level-empty").hidden = !!atk;
+  $("detail-chip").replaceChildren(...(atk ? [atk.ongoing ? sevChip(atk.peak) : chip("Ended", "neutral", "■")] : []));
+  $("level-empty").classList.toggle("hidden", !!atk);     // a class: the note's "flex" would beat the hidden attribute
   if (!atk) {
     level.data.labels = []; level.data.datasets[0].data = []; level.update();
     $("detail-h").textContent = attacks.length ? "Select an attack to see the details" : "Details appear here"; $("detail-sub").textContent = ""; return; }
@@ -461,13 +461,13 @@ async function health() {
     const h = await getJSON("/api/v1/health");
     online = true;
     if (h.thresholds) { thresholds = h.thresholds; setZones(); }
-    protectedNets = h.protected || protectedNets;
+    protectedNets = h.protected || protectedNets; watched = h.hosts_watched ?? watched;
     // Packets/s from two polls of one server run; "–" after a restart or reconnect, never a negative rate.
     rate = prevHealth && h.uptime_s > prevHealth.uptime_s && h.packets >= prevHealth.packets
       ? (h.packets - prevHealth.packets) / (h.uptime_s - prevHealth.uptime_s) : null;
     prevHealth = h; packets = h.packets;
     if (h.last_window && h.last_window > now) now = h.last_window;
-    if (h.status === "error") { $("kpi-card").dataset.state = "serious"; $("kpi-status").textContent = "Detector stopped"; $("kpi-status-sub").textContent = h.error; return; }
+    detError = h.status === "error" ? h.error || "unknown error" : "";
     render();
   } catch (e) { prevHealth = rate = null; online = false; render(); $("conn").replaceChildren(chip("server unreachable", "critical", "■")); }
 }
@@ -485,6 +485,11 @@ function connect() {
   };
   ws.onclose = () => { prevHealth = rate = null; online = false; render(); $("conn").replaceChildren(chip("Reconnecting…", "warning", "●")); setTimeout(connect, 2000); };
 }
+
+for (const a of document.querySelectorAll(".rail a"))
+  a.addEventListener("click", () => document.querySelectorAll(".rail a").forEach((x) => x.setAttribute("aria-current", x === a)));
+// 6: Chart.js reads its font when it draws: redraw once the web fonts have arrived
+document.fonts?.ready.then(() => { level.update(); sparks.forEach((c) => c.update()); });
 
 renderKey(); renderSensor(); render();
 getJSON("normal.json").then((n) => { normal = n.ranges; render(); }).catch(() => {});

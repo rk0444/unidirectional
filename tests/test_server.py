@@ -39,7 +39,7 @@ def test_alerts_reach_websocket_and_rest(tmp_path):
     get = lambda p: json.load(urllib.request.urlopen(base + p, timeout=5))
     try:
         h = get("/api/v1/health")
-        assert h["status"] == "ok" and h["protected"] == ["10.10.0.0/24"]
+        assert h["status"] == "ok" and h["protected"] == ["10.10.0.0/24"] and h["hosts_watched"] == 254
         with connect(f"ws://127.0.0.1:{port}/ws/events", open_timeout=5) as ws:
             for _ in range(100):                     # the hub registers the client after the handshake
                 if app.state.hub.clients:
@@ -59,3 +59,14 @@ def test_alerts_reach_websocket_and_rest(tmp_path):
             assert urllib.request.urlopen(base + path, timeout=5).status == 200
     finally:
         server.should_exit = True
+
+
+def test_hosts_watched_counts_each_address_once():
+    from src.dashboard.server import hosts_watched
+    assert hosts_watched(["10.10.0.0/24"]) == 254
+    assert hosts_watched(["10.10.0.0/24", "192.168.1.0/24"]) == 508
+    assert hosts_watched(["10.10.0.10/32"]) == 1
+    assert hosts_watched(["10.10.0.0/24", "10.10.0.5/32"]) == 254          # overlap counted once
+    assert hosts_watched(["10.10.0.0/255.255.255.0"]) == 254               # netmask notation
+    assert hosts_watched(["10.10.0.0/31"]) == 2
+    assert hosts_watched(["2001:db8::/64"]) == 2 ** 64

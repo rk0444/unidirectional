@@ -17,6 +17,7 @@ Usage (repo root):
 """
 import argparse
 import asyncio
+import ipaddress
 import os
 import threading
 import time
@@ -57,10 +58,21 @@ class Hub:
             q.put_nowait(msg)
 
 
+def hosts_watched(prefixes):
+    """Addresses the prefixes cover, each counted once. IPv4 networks wider than /31 lose their network and
+    broadcast addresses; IPv6 counts every address."""
+    nets = [ipaddress.ip_network(p, strict=False) for p in prefixes]
+    n = 0
+    for v in (4, 6):
+        for net in ipaddress.collapse_addresses(x for x in nets if x.version == v):
+            n += net.num_addresses - (2 if v == 4 and net.prefixlen < 31 else 0)
+    return n
+
+
 def create_app(det: Detector, start, protected_prefixes=()):
     """det: the Detector; start(): runs capture + processing (blocking), called in a daemon thread;
     protected_prefixes: shown by the dashboard before any alert arrives."""
-    hub, t_start = Hub(), time.time()
+    hub, t_start, watched = Hub(), time.time(), hosts_watched(protected_prefixes)
     det.on_event = hub.alert
 
     @asynccontextmanager
@@ -93,7 +105,7 @@ def create_app(det: Detector, start, protected_prefixes=()):
                 "dropped": det.dropped_total, "backlog": det.queue.qsize() if det.queue else 0,
                 "uptime_s": round(time.time() - t_start, 1), "alerts": len(hub.alerts),
                 "clients": len(hub.clients), "last_window": det.telemetry.get("window_start_iso"),
-                "thresholds": det.thresholds, "protected": list(protected_prefixes)}
+                "thresholds": det.thresholds, "protected": list(protected_prefixes), "hosts_watched": watched}
 
     @app.websocket("/ws/events")
     async def events(ws: WebSocket):
