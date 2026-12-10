@@ -99,7 +99,7 @@ function term(text, tip) {                      // dotted underline + tooltip on
 // ---- state
 const seen = new Set(), feed = [];
 let selected = null, pinned = false, thresholds = { theta_w: 0.4, theta_i: 0.7 }, normal = {}, protectedNets = [], now = "";
-let telemetry = {}, packets = 0, rate = null, prevHealth = null;
+let telemetry = {}, packets = 0, rate = null, prevHealth = null, online = null;   // online: null before first contact
 
 // ---- charts -----------------------------------------------------------------------------------
 Chart.defaults.color = INK3;
@@ -191,6 +191,15 @@ function buildAttacks() {                       // feed is oldest -> newest
 
 // ---- panels -------------------------------------------------------------------------------------
 function renderKpis(attacks) {
+  if (!online) {                                  // never claim "All clear" without a sensor to vouch for it
+    $("kpi-card").dataset.state = "unknown";
+    $("kpi-status-icon").replaceChildren(icon("idle", STATUS.neutral, 22));
+    $("kpi-status").textContent = online === null ? "Connecting…" : "No connection";
+    $("kpi-status-sub").textContent = online === null ? "Waiting for the sensor to answer" : "Status unknown until the sensor answers again";
+    announce($("kpi-status").textContent);
+    for (const k of ["active", "hit", "rate"]) { $(`kpi-${k}`).textContent = "–"; $(`kpi-${k}-sub`).textContent = ""; }
+    return;
+  }
   const live = attacks.filter((a) => a.ongoing);
   const worst = live.find((a) => a.state === "INCIDENT") || live.find((a) => a.state === "WARNING");
   const st = worst ? worst.state : "LEGITIMATE", s = STATE[st];
@@ -209,17 +218,17 @@ function renderKpis(attacks) {
       ? `Last attack (${lc(threatName(lastEnd.cls))} on ${lastEnd.host}) ended ${dur(Math.max(0, sec(now) - sec(lastEnd.cleared || lastEnd.last.window_start_iso)))} ago`
       : "Nothing suspicious seen yet";
   }
+  announce(worst ? `${$("kpi-status").textContent}: ${lc(threatName(worst.cls))} on ${worst.host}` : "All clear");
   $("kpi-active").textContent = live.length;
   $("kpi-active-sub").textContent = `${attacks.length} so far`;
   $("kpi-hit").textContent = hit.size;
   $("kpi-hit-sub").textContent = protectedNets.length ? `of ${hostsWatched(protectedNets).toLocaleString()} watched` : "";
   $("kpi-rate").textContent = rate == null ? "–" : Math.round(rate).toLocaleString();
   $("kpi-rate-sub").textContent = packets ? `${packets.toLocaleString()} inspected` : "";
-  const d = telemetry.drop_rate;
-  $("kpi-lost").textContent = d == null ? "–" : `${(d * 100).toFixed(d ? 2 : 0)}%`;
-  $("kpi-lost-sub").textContent = d == null ? "" : "last second";
   $("topbar-net").textContent = protectedNets.join(", ");
 }
+
+function announce(t) { if ($("kpi-live").textContent !== t) $("kpi-live").textContent = t; }   // screen readers hear changes only
 
 function renderHosts(attacks) {
   const last = new Map();
@@ -227,7 +236,7 @@ function renderHosts(attacks) {
   const cards = [...last.values()].sort((x, y) => (x.host < y.host ? -1 : 1)).map((a) => {
     const s = STATE[a.state];
     const b = el("button", "host" + (selected && selected.startsWith(a.host + "|") ? " host-sel" : ""));
-    b.type = "button"; b.dataset.status = s.status;
+    b.type = "button"; b.dataset.status = s.status; b.dataset.focus = `host|${a.host}`;
     b.setAttribute("aria-label", `${a.host}: ${s.word}. Show its latest attack.`);
     const top = el("div", "flex items-center justify-between gap-2");
     top.append(el("span", "font-semibold font-mono", a.host), chip(s.word, s.status, SEV[a.ongoing ? a.peak : "INFO"][3]));
@@ -249,10 +258,9 @@ function renderHosts(attacks) {
 
 function renderAttacks(attacks) {
   $("attacks-empty").hidden = attacks.length > 0;
-  const focused = document.activeElement?.dataset?.id;          // rows are rebuilt: keep keyboard focus
   $("attacks").replaceChildren(...attacks.slice().reverse().map((a) => {
     const tr = el("tr", "row" + (a.id === selected ? " row-sel" : ""));
-    tr.tabIndex = 0; tr.dataset.id = a.id; tr.setAttribute("aria-selected", a.id === selected);
+    tr.tabIndex = 0; tr.dataset.id = a.id; tr.dataset.focus = a.id; tr.setAttribute("aria-selected", a.id === selected);
     tr.onclick = tr.onkeydown = (e) => { if (e.type === "click" || e.key === "Enter" || e.key === " ") { e.preventDefault?.(); select(a.id, true); } };
     const name = el("td", "td"); name.append(el("div", "font-semibold" + (a.ongoing ? "" : " text-ink2"), threatName(a.cls)), el("div", "text-[11px] text-ink3 font-mono", a.cls));
     // Ongoing: worst level so far. Ended: "Ended" with the worst level it reached.
@@ -264,7 +272,6 @@ function renderAttacks(attacks) {
       el("td", mono, hms(a.start)), el("td", mono, dur(a.secs)), sev);
     return tr;
   }));
-  if (focused) $("attacks").querySelector(`tr[data-id="${CSS.escape(focused)}"]`)?.focus();
 }
 
 function fmt(v, kind) { return kind === "r" ? pct(v) : kind === "x" ? v.toFixed(2) : Math.round(v).toLocaleString(); }
@@ -297,7 +304,8 @@ function renderEvidence(atk) {
     const high = r && v > r[1];
     const box = el("div", "ev");
     const line = el("p", "text-sm");
-    line.append(el("span", "text-xl font-semibold font-mono tabular-nums mr-1.5", fmt(v, kind)), term(what, tip));
+    const t = term(what, tip); t.dataset.focus = `term|${k}`;
+    line.append(el("span", "text-xl font-semibold font-mono tabular-nums mr-1.5", fmt(v, kind)), t);
     const bars = el("div", "grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-2 gap-y-1 mt-1.5 text-[11px] text-ink3");
     if (r) {                                      // both bars on one scale: this value against the normal top
       const top = Math.max(v, r[1]) || 1, bar = (w, c) => { const b = el("div", "bar"), f = el("span"); f.style.width = `${Math.max(2, Math.round(100 * w / top))}%`; f.style.background = c; b.append(f); return b; };
@@ -326,7 +334,10 @@ function renderDetail(attacks) {
   const atk = attacks.find((a) => a.id === selected);
   $("detail").hidden = !atk;
   $("detail-chip").replaceChildren(...(atk ? [atk.ongoing ? sevChip(atk.peak) : chip("Ended", "good", "✓")] : []));
-  if (!atk) { $("detail-h").textContent = attacks.length ? "Select an attack to see the details" : "Details appear here"; $("detail-sub").textContent = ""; return; }
+  $("level-empty").hidden = !!atk;
+  if (!atk) {
+    level.data.labels = []; level.data.datasets[0].data = []; level.update();
+    $("detail-h").textContent = attacks.length ? "Select an attack to see the details" : "Details appear here"; $("detail-sub").textContent = ""; return; }
   const a = atk.ongoing ? atk.last : atk.events.reduce((x, y) => (y.aggregated_score > x.aggregated_score ? y : x));
   $("detail-h").textContent = `${threatName(atk.cls)} on ${atk.host}`;
   $("detail-sub").textContent = `${atk.ongoing ? "Ongoing" : "Ended"} · started ${hms(atk.start)} UTC · ${atk.ongoing ? "so far " : "lasted "}${dur(atk.secs)} · worst level ${SEV[atk.peak][0]}`;
@@ -372,6 +383,9 @@ function renderDetail(attacks) {
 }
 
 function renderSensor() {
+  const d = telemetry.drop_rate;
+  $("kpi-lost").textContent = d == null ? "–" : `${(d * 100).toFixed(d ? 2 : 0)}%`;
+  $("kpi-lost-sub").textContent = d == null ? "" : "last second";
   const t = telemetry, over = TILES.filter(([, k, , lim]) => lim != null && t[k] != null && (k === "drop_rate" ? t[k] * 100 : t[k]) > lim);
   const sum = $("sensor-sum");
   if (t.cpu_pct_of_core == null) sum.replaceChildren(badge("Sensor: waiting for the first second of traffic", "neutral"));
@@ -411,7 +425,9 @@ function render() {
     const attacks = buildAttacks();
     if (selected && !attacks.some((a) => a.id === selected)) selected = null;      // aged out of the feed
     if (!pinned || !selected) selected = (attacks.filter((a) => a.ongoing).pop() || attacks[attacks.length - 1])?.id || null;
+    const focused = document.activeElement?.dataset?.focus;   // panels are rebuilt: put keyboard focus back
     renderKpis(attacks); renderHosts(attacks); renderAttacks(attacks); renderDetail(attacks);
+    if (focused && document.activeElement?.dataset?.focus !== focused) document.querySelector(`[data-focus="${CSS.escape(focused)}"]`)?.focus();
   });
 }
 // Event ids restart with the server, so the key adds the window time.
@@ -443,6 +459,7 @@ async function backfill() {
 async function health() {
   try {
     const h = await getJSON("/api/v1/health");
+    online = true;
     if (h.thresholds) { thresholds = h.thresholds; setZones(); }
     protectedNets = h.protected || protectedNets;
     // Packets/s from two polls of one server run; "–" after a restart or reconnect, never a negative rate.
@@ -452,21 +469,21 @@ async function health() {
     if (h.last_window && h.last_window > now) now = h.last_window;
     if (h.status === "error") { $("kpi-card").dataset.state = "serious"; $("kpi-status").textContent = "Detector stopped"; $("kpi-status-sub").textContent = h.error; return; }
     render();
-  } catch (e) { prevHealth = rate = null; render(); $("conn").replaceChildren(chip("server unreachable", "critical", "■")); }
+  } catch (e) { prevHealth = rate = null; online = false; render(); $("conn").replaceChildren(chip("server unreachable", "critical", "■")); }
 }
 
 function connect() {
   const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/events`);
-  ws.onopen = () => { $("conn").replaceChildren(chip("Live", "good", "●")); backfill().catch(console.error); };
+  ws.onopen = () => { online = true; render(); $("conn").replaceChildren(chip("Live", "good", "●")); backfill().catch(console.error); };
   ws.onmessage = (m) => {
     const msg = JSON.parse(m.data);
     if (msg.type === "alert") add(msg.data);
     else if (msg.type === "telemetry") {
-      telemetry = msg.data; renderSensor(); render();
+      telemetry = msg.data; renderSensor();
       if (msg.data.window_start_iso > now) { now = msg.data.window_start_iso; render(); }
     }
   };
-  ws.onclose = () => { prevHealth = rate = null; render(); $("conn").replaceChildren(chip("Reconnecting…", "warning", "●")); setTimeout(connect, 2000); };
+  ws.onclose = () => { prevHealth = rate = null; online = false; render(); $("conn").replaceChildren(chip("Reconnecting…", "warning", "●")); setTimeout(connect, 2000); };
 }
 
 renderKey(); renderSensor(); render();
