@@ -93,6 +93,8 @@ docker compose -f docker-compose.demo.yml up -d replay          # again later: a
 docker compose -f docker-compose.demo.yml down -t 2
 ```
 
+**Alert history.** The detector keeps its alerts in `data/raw/demo/demo-alerts.db` (git-ignored), so a restart or `down` loses nothing, and "Download alerts" on the dashboard exports them. Attacks from a rehearsal therefore still show at the next start: delete `data/raw/demo/demo-alerts.db*` before the real demo for a clean screen.
+
 ## Edge throughput benchmark (task 5.2)
 
 The detector and server run capped like the edge box (1 CPU, 512 MB, no swap) and capture the demo slice, which `tcpreplay` replays at rising `--pps` rates for about 30 s each. A probe logs `/api/v1/health` and `/api/v1/telemetry` every second. Nothing leaves the `internal: true` network. Needs the `ids-edge` and `roq-testbed` images, the demo slice in `data/raw/demo/demo.pcap`, and the exported models (`python -m src.models.edge`).

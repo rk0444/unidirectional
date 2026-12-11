@@ -1,6 +1,8 @@
 """Task 4.5: FastAPI server for the detector (System Architecture, Module 5; Design Spec §7.3).
 
     GET /api/v1/alerts?since=<ISO time>   alerts after that time, from a ring buffer of the last 1,000
+    GET /api/v1/alerts/export?format=jsonl|csv&since=<ISO time>
+                                          download alerts: from the --history database if set, else the ring buffer
     GET /api/v1/telemetry                 telemetry of the last closed window
     GET /api/v1/health
     WS  /ws/events                        {"type": "alert", "data": <§7.3 payload>} on every event, and
@@ -14,19 +16,28 @@ instead of slowing the detector.
 Usage (repo root):
     python -m src.dashboard.server --iface eth0 --protect 10.10.0.0/24     # live (Linux, capture caps)
     python -m src.dashboard.server --pcap capture.pcap --protect 10.10.0.10/32
+    add --history alerts.db to keep alerts across restarts (SQLite; the newest 1,000 refill the ring on start)
 """
 import argparse
 import asyncio
+import csv
+import io
+import json
 import ipaddress
 import os
+import sqlite3
+import sys
 import threading
 import time
 from collections import deque
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from typing import Literal
+
+from fastapi import FastAPI, Response, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 
+from src.dashboard.history import History
 from src.engine.detector import MODELS, Detector, load_model, protected, run
 
 RING = 1_000
@@ -38,13 +49,19 @@ STATIC = os.path.join(os.path.dirname(__file__), "static")
 class Hub:
     """Alert ring buffer plus fan-out to WebSocket clients. publish() is safe from any thread."""
 
-    def __init__(self):
-        self.alerts = deque(maxlen=RING)
+    def __init__(self, history=None):
+        self.history = history
+        self.alerts = deque(history.latest(RING) if history else (), maxlen=RING)
         self.clients = set()
         self.loop = None
 
     def alert(self, event):
         self.alerts.append(event)
+        if self.history:
+            try:
+                self.history.add(event)
+            except sqlite3.Error as e:                   # a full disk must not stop detection
+                print(f"alert history: {e}", file=sys.stderr)
         self.publish({"type": "alert", "data": event})
 
     def publish(self, msg):
@@ -69,10 +86,23 @@ def hosts_watched(prefixes):
     return n
 
 
-def create_app(det: Detector, start, protected_prefixes=()):
+CSV_FIELDS = ("timestamp_iso", "window_start_iso", "event_id", "dst_ip", "threat_class", "system_state", "severity",
+              "p_attack", "aggregated_score", "class_probability")
+
+
+def to_csv(events):
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(CSV_FIELDS + ("top_suspect",))
+    for e in events:
+        w.writerow([e.get(k) for k in CSV_FIELDS] + [(e.get("suspects") or [{}])[0].get("src_ip", "")])
+    return out.getvalue()
+
+
+def create_app(det: Detector, start, protected_prefixes=(), history: History | None = None):
     """det: the Detector; start(): runs capture + processing (blocking), called in a daemon thread;
-    protected_prefixes: shown by the dashboard before any alert arrives."""
-    hub, t_start, watched = Hub(), time.time(), hosts_watched(protected_prefixes)
+    protected_prefixes: shown by the dashboard before any alert arrives; history: optional alert store."""
+    hub, t_start, watched = Hub(history), time.time(), hosts_watched(protected_prefixes)
     det.on_event = hub.alert
 
     @asynccontextmanager
@@ -94,6 +124,13 @@ def create_app(det: Detector, start, protected_prefixes=()):
     @app.get("/api/v1/alerts")
     def alerts(since: str = ""):
         return [a for a in list(hub.alerts) if a["timestamp_iso"] > since]      # same ISO format: string order = time order
+
+    @app.get("/api/v1/alerts/export")
+    def export(format: Literal["jsonl", "csv"] = "jsonl", since: str = ""):
+        events = history.since(since) if history else alerts(since)
+        body = to_csv(events) if format == "csv" else "".join(json.dumps(e) + "\n" for e in events)
+        return Response(body, media_type="text/csv" if format == "csv" else "application/x-ndjson",
+                        headers={"Content-Disposition": f'attachment; filename="alerts.{format}"'})
 
     @app.get("/api/v1/telemetry")
     def telemetry():
@@ -136,10 +173,11 @@ def main():
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--model", default="mean", choices=MODELS,
                     help="mean of XGBoost and FRE (deployed, default); the others are for benchmarking")
+    ap.add_argument("--history", help="SQLite file that keeps alerts across restarts (created if missing)")
     a = ap.parse_args()
     prefixes = a.protect.split(",")
     det = Detector(load_model(a.model, a.view), protected(prefixes), lambda e: None)
-    app = create_app(det, lambda: run(det, a.iface, a.pcap, prefixes), prefixes)
+    app = create_app(det, lambda: run(det, a.iface, a.pcap, prefixes), prefixes, History(a.history) if a.history else None)
     uvicorn.run(app, host=a.host, port=a.port, workers=1)
 
 

@@ -59,7 +59,10 @@
         <section id="attacks-sec" class="panel min-w-0" aria-labelledby="attacks-h">
           <div class="ph">
             <h2 id="attacks-h" tabindex="-1">Attacks</h2>
-            <span id="tz-note" class="text-xs text-ink3 font-normal">newest first · select a row for details</span>
+            <span class="flex items-center gap-3">
+              <span id="tz-note" class="text-xs text-ink3 font-normal">newest first · select a row for details</span>
+              <a href="/api/v1/alerts/export?format=jsonl" download class="text-xs font-medium text-accent hover:underline focus-visible:underline" title="Download every stored alert as JSON Lines, one alert per line">Download alerts</a>
+            </span>
           </div>
           <div class="overflow-auto max-h-[26rem]">
             <table class="w-full">

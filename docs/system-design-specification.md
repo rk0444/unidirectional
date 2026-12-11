@@ -406,7 +406,9 @@ Example: a slow-HTTP window, taken from the reference-implementation test.
 
 `share` is the source's part of that measure's sum over all sources in the window. Ties are broken by packets, and the top 3 are kept. This is attribution by header evidence, not proof: with spoofed sources it names the spoofed addresses. The per-source counts add about 1 µs per packet (task 5.2 measurement, `reports/live-pipeline.md`).
 
-**Transport (task 4.5, `src/dashboard/server.py`):** `/ws/events` sends each payload as `{"type": "alert", "data": <payload>}`. It also sends `{"type": "telemetry", "data": <edge_telemetry of the last closed window, plus window_start_iso>}` once per second. `GET /api/v1/alerts?since=<ISO time>` returns the bare payloads from a ring buffer of the last 1,000.
+**Transport (task 4.5, `src/dashboard/server.py`):** `/ws/events` sends each payload as `{"type": "alert", "data": <payload>}`. It also sends `{"type": "telemetry", "data": <edge_telemetry of the last closed window, plus window_start_iso>}` once per second. `GET /api/v1/alerts?since=<ISO time>` returns the bare payloads from a ring buffer of the last 1,000. `GET /api/v1/alerts/export?format=jsonl|csv&since=<ISO time>` downloads them as JSON Lines (one payload per line, the format log shippers such as Filebeat or Wazuh ingest) or CSV (flat fields plus the top suspect).
+
+**Alert history (added 2026-12-11, `src/dashboard/history.py`).** With `--history <file>`, every payload is also stored in SQLite (stdlib `sqlite3`), keyed by (`window_start_iso`, `dst_ip`), so a replayed capture is stored once; `event_id` is not the key because its counter restarts with the process. On start the newest 1,000 refill the ring buffer, so the dashboard shows earlier attacks after a restart, and the export reads the whole history. A failed write is logged and never stops detection. Without the option, behaviour is unchanged (memory only).
 
 **Emission rules (task 4.4, `src/engine/detector.py`):**
 - An event is sent for every destination window in WARNING or INCIDENT.

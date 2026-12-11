@@ -14,10 +14,10 @@ services:
   detector:
     image: ids-edge
     command: ["python-capture", "-m", "src.dashboard.server", "--iface", "cap0",
-              "--protect", "10.10.0.10/32", "--host", "0.0.0.0"]
+              "--protect", "10.10.0.10/32", "--host", "0.0.0.0", "--history", "/app/history/demo-alerts.db"]
     cap_drop: [ALL]
     cap_add: [NET_RAW, NET_ADMIN]
-    volumes: ["../models:/app/models:ro"]
+    volumes: ["../models:/app/models:ro", "../data/raw/demo:/app/history"]   # alert history survives "down"
     networks:
       demo: {interface_name: cap0}     # named, so capture never lands on the dashboard network
       ui: {interface_name: ui0}

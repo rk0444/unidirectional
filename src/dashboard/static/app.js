@@ -94,6 +94,11 @@ function term(text, tip) {                      // dotted underline + tooltip on
 // ---- state
 const seen = new Set(), feed = [];
 let selected = null, pinned = false, thresholds = { theta_w: 0.4, theta_i: 0.7 }, normal = {}, protectedNets = [], now = "";
+// True once this server run has reported a window of its own. Until then `now` may be a stored alert's
+// time (alert history after a restart), so "N s ago" would be wrong; the end time is shown instead.
+let clockSeen = false;
+const ended = (a) => { const t = a.cleared || a.last.window_start_iso;
+  return clockSeen ? `${dur(Math.max(0, sec(now) - sec(t)))} ago` : `at ${hms(t)}`; };
 let telemetry = {}, packets = 0, rate = null, prevHealth = null, online = null, watched = 0, detError = "";   // online: null before first contact
 
 // ---- charts -----------------------------------------------------------------------------------
@@ -217,7 +222,7 @@ function renderKpis(attacks) {
     $("kpi-status").textContent = "All clear";
     const lastEnd = attacks.length ? attacks[attacks.length - 1] : null;
     $("kpi-status-sub").textContent = lastEnd && now
-      ? `Last attack (${lc(threatName(lastEnd.cls))} on ${lastEnd.host}) ended ${dur(Math.max(0, sec(now) - sec(lastEnd.cleared || lastEnd.last.window_start_iso)))} ago`
+      ? `Last attack (${lc(threatName(lastEnd.cls))} on ${lastEnd.host}) ended ${ended(lastEnd)}`
       : "Nothing suspicious seen yet";
   }
   announce(worst ? `${$("kpi-status").textContent}: ${lc(threatName(worst.cls))} on ${worst.host}` : "All clear");
@@ -244,7 +249,7 @@ function renderHosts(attacks) {
     top.append(el("span", "font-semibold font-mono", a.host), chip(s.word, s.status, SEV[a.ongoing ? a.peak : "INFO"][3]));
     b.append(top, el("div", "text-xs text-ink3 mt-1", a.ongoing
       ? `${threatName(a.cls)} · ${dur(a.secs)} so far`
-      : `Last: ${lc(threatName(a.cls))}, ended ${now ? dur(Math.max(0, sec(now) - sec(a.cleared || a.last.window_start_iso))) + " ago" : ""}`));
+      : `Last: ${lc(threatName(a.cls))}, ended ${ended(a)}`));
     b.onclick = () => select(a.id, true);
     return b;
   });
@@ -468,6 +473,7 @@ async function health() {
     rate = prevHealth && h.uptime_s > prevHealth.uptime_s && h.packets >= prevHealth.packets
       ? (h.packets - prevHealth.packets) / (h.uptime_s - prevHealth.uptime_s) : null;
     prevHealth = h; packets = h.packets;
+    if (h.last_window) clockSeen = true;
     if (h.last_window && h.last_window > now) now = h.last_window;
     detError = h.status === "error" ? h.error || "unknown error" : "";
     render();
@@ -482,6 +488,7 @@ function connect() {
     if (msg.type === "alert") add(msg.data);
     else if (msg.type === "telemetry") {
       telemetry = msg.data; renderSensor();
+      if (msg.data.window_start_iso) clockSeen = true;
       if (msg.data.window_start_iso > now) { now = msg.data.window_start_iso; render(); }
     }
   };
